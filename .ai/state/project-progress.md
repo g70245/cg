@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-09-20
+Last updated: 2026-11-26
 
 ## Project direction
 
@@ -8,6 +8,7 @@ Maintain a reliable Windows build and packaging path while incrementally adding 
 
 ## Completed work
 
+- Fixed cross-server maze-file selection by deriving the server directory from the selected window title, restricting maze lookup to that directory, scoping path caches by folder/server/map code, and discarding traversal state on context changes. Adopted provisional mappings for servers 1..6; live reads verified title parsing for 櫻之舞 and 雙子座 and shared-map loading, while the remaining mappings/title formats still need live validation. Added duplicate-map, unsupported-title, shared-map, and context-lifecycle regression coverage.
 - Documented the repository architecture in `docs/architecture.md`.
 - Added and verified the Windows build and packaging documentation and tooling.
 - Installed and verified the documented Go, MSYS2 MinGW-w64 GCC, Fyne CLI, Python, and PyYAML development tools on the current machine.

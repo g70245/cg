@@ -120,7 +120,7 @@ func TestPathResolverFindsMapCodeAtSupportedDepth(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := new(PathResolver).Resolve(root, 699)
+	got, err := new(PathResolver).Resolve(root, "1", 699)
 	if err != nil {
 		t.Fatalf("Resolve() error = %v", err)
 	}
@@ -138,7 +138,7 @@ func TestPathResolverDoesNotRecursivelyScanDeepFolders(t *testing.T) {
 	if err := os.WriteFile(path, testMapData(1, 1, nil), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := new(PathResolver).Resolve(root, 699); err == nil {
+	if _, err := new(PathResolver).Resolve(root, "1", 699); err == nil {
 		t.Fatal("Resolve() error = nil, want unsupported-depth error")
 	}
 }
@@ -155,7 +155,7 @@ func TestPathResolverRejectsUnavailableLocations(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if _, err := new(PathResolver).Resolve(test.root, test.code); err == nil {
+			if _, err := new(PathResolver).Resolve(test.root, "1", test.code); err == nil {
 				t.Fatal("Resolve() error = nil, want error")
 			}
 		})

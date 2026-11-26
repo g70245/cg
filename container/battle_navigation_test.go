@@ -310,6 +310,7 @@ func TestNavigationMovementCanStartAndStopIndependently(t *testing.T) {
 	defer view.close()
 	view.interval = time.Hour
 	view.beeperReady = func() bool { return true }
+	view.readServer = func(win.HWND) (string, error) { return "6", nil }
 	view.readSnapshot = func(win.HWND) (navigationSnapshot, error) {
 		return navigationSnapshot{east: 1, south: 1}, nil
 	}

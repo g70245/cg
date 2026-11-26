@@ -5,7 +5,9 @@ import (
 	"cg/game/battle"
 	"cg/game/enum/movement"
 	"cg/game/navigation"
+	"cg/internal"
 	"cg/utils"
+	"errors"
 	"fmt"
 	"image/color"
 	"math"
@@ -39,6 +41,11 @@ type navigationFloorIdentity struct {
 	name string
 }
 
+type navigationContext struct {
+	root   string
+	server string
+}
+
 type battleNavigationView struct {
 	container         *fyne.Container
 	controls          *fyne.Container
@@ -65,6 +72,7 @@ type battleNavigationView struct {
 	allGames            game.Games
 	gameDir             func() string
 	readSnapshot        func(win.HWND) (navigationSnapshot, error)
+	readServer          func(win.HWND) (string, error)
 	newRunner           func(win.HWND) navigation.Runner
 	closeWindows        func(win.HWND)
 	beeperReady         func() bool
@@ -88,6 +96,7 @@ type battleNavigationView struct {
 	cache            navigation.FileCache
 	resolver         navigation.PathResolver
 	mapIdentities    map[win.HWND]navigationFloorIdentity
+	mapContexts      map[win.HWND]navigationContext
 	workers          map[win.HWND]*battle.Worker
 	navigationStates map[win.HWND]*navigation.TraversalState
 	navigationCancel chan struct{}
@@ -110,6 +119,13 @@ func newBattleNavigationView(games, allGames game.Games, gameDir func() string, 
 		onCollapsed:      onCollapsed,
 	}
 	view.readSnapshot = view.loadSnapshot
+	view.readServer = func(hWnd win.HWND) (string, error) {
+		title, err := internal.WindowTitle(hWnd)
+		if err != nil {
+			return "", fmt.Errorf("navigation server title: %w", err)
+		}
+		return navigation.ServerDirectory(title)
+	}
 	view.newRunner = view.navigationRunner
 	view.closeWindows = game.CloseAllWindows
 	view.beeperReady = utils.Beeper.IsReady
@@ -345,7 +361,11 @@ func (view *battleNavigationView) update(cancel <-chan struct{}) bool {
 	}
 	position := fmt.Sprintf("Position: (%d, %d)", snapshot.east, snapshot.south)
 	if err != nil {
-		view.setDisplay(position, "Map data unavailable.", nil)
+		message := "Map data unavailable."
+		if errors.Is(err, navigation.ErrUnsupportedServer) {
+			message = "Server not supported."
+		}
+		view.setDisplay(position, message, nil)
 		return true
 	}
 
@@ -458,6 +478,10 @@ func (view *battleNavigationView) startNavigation() {
 	if view.gameDir == nil || view.gameDir() == "" {
 		return
 	}
+	if _, err := view.readNavigationContext(hWnd); err != nil {
+		view.setNavigationStatus("Server not supported.")
+		return
+	}
 	view.closeWindows(hWnd)
 	targetType := navigation.StairType(view.destination.Selected)
 	cancel := make(chan struct{})
@@ -504,14 +528,45 @@ func runnerNavigationStatus(status string) string {
 }
 
 func (view *battleNavigationView) navigationRunner(hWnd win.HWND) navigation.Runner {
+	expected, contextErr := view.readNavigationContext(hWnd)
+	if contextErr == nil {
+		view.mapLoadMu.Lock()
+		view.rememberNavigationContext(hWnd, expected)
+		view.mapLoadMu.Unlock()
+	}
 	state := view.navigationState(hWnd)
+	checkContext := func() error {
+		if contextErr != nil {
+			return navigation.ErrUnsupportedServer
+		}
+		current, err := view.readNavigationContext(hWnd)
+		if err != nil || current != expected {
+			return navigation.ErrContextChanged
+		}
+		view.mu.Lock()
+		stateCurrent := view.navigationStates[hWnd] == state
+		view.mu.Unlock()
+		if !stateCurrent {
+			return navigation.ErrContextChanged
+		}
+		return nil
+	}
 	return navigation.Runner{
 		ReadSnapshot: func() (navigation.MovementSnapshot, error) {
-			return view.loadMovementSnapshot(hWnd)
+			if err := checkContext(); err != nil {
+				return navigation.MovementSnapshot{}, err
+			}
+			snapshot, err := view.loadMovementSnapshot(hWnd)
+			if contextErr := checkContext(); contextErr != nil {
+				return navigation.MovementSnapshot{}, contextErr
+			}
+			return snapshot, err
 		},
 		CanMove: view.allWindowsCanMove,
 		Move: func(delta navigation.Point) {
-			game.MoveMapOffset(hWnd, delta.East, delta.South)
+			if checkContext() == nil {
+				game.MoveMapOffset(hWnd, delta.East, delta.South)
+			}
 		},
 		State: state,
 		VerificationTriggered: func() bool {
@@ -677,6 +732,12 @@ func (view *battleNavigationView) loadMap(hWnd win.HWND) (uint32, string, string
 	view.mapLoadMu.Lock()
 	defer view.mapLoadMu.Unlock()
 
+	context, err := view.readNavigationContext(hWnd)
+	if err != nil {
+		view.rememberNavigationContext(hWnd, context)
+		return 0, "", "", navigation.MapData{}, game.GamePos{}, err
+	}
+	view.rememberNavigationContext(hWnd, context)
 	code := game.GetMapCode(hWnd)
 	name := game.GetMapName(hWnd)
 	identity := navigationFloorIdentity{code: code, name: name}
@@ -688,25 +749,52 @@ func (view *battleNavigationView) loadMap(hWnd win.HWND) (uint32, string, string
 	if floorChanged {
 		view.cache.Invalidate()
 	}
-	path, err := view.resolver.Resolve(view.gameDir(), code)
+	path, err := view.resolver.Resolve(context.root, context.server, code)
 	if err != nil {
 		return 0, "", "", navigation.MapData{}, game.GamePos{}, err
 	}
-	data, err := view.cache.Load(view.gameDir(), path)
+	data, err := view.cache.Load(context.root, path)
 	if err != nil {
 		return 0, "", "", navigation.MapData{}, game.GamePos{}, err
+	}
+	after, contextErr := view.readNavigationContext(hWnd)
+	if contextErr != nil || after != context {
+		view.rememberNavigationContext(hWnd, after)
+		return 0, "", "", navigation.MapData{}, game.GamePos{}, navigation.ErrContextChanged
 	}
 	if game.GetMapCode(hWnd) != code || game.GetMapName(hWnd) != name {
 		view.cache.Invalidate()
 		return 0, "", "", navigation.MapData{}, game.GamePos{}, navigation.ErrMapUpdating
 	}
 	position := game.GetCurrentGamePos(hWnd)
-	if floorChanged && navigation.IsMazePath(view.gameDir(), path) && !hasNearbyTransition(data.Stairs, position) {
+	if floorChanged && navigation.IsMazePath(context.root, path) && !hasNearbyTransition(data.Stairs, position) {
 		view.cache.Invalidate()
 		return 0, "", "", navigation.MapData{}, game.GamePos{}, navigation.ErrMapUpdating
 	}
 	view.mapIdentities[hWnd] = identity
 	return code, name, path, data, position, nil
+}
+
+func (view *battleNavigationView) readNavigationContext(hWnd win.HWND) (navigationContext, error) {
+	server, err := view.readServer(hWnd)
+	return navigationContext{root: view.gameDir(), server: server}, err
+}
+
+// Called under mapLoadMu. Replace the state so an old runner cannot mutate
+// the new server's entry/exit memory while cancellation is being observed.
+func (view *battleNavigationView) rememberNavigationContext(hWnd win.HWND, context navigationContext) {
+	if view.mapContexts == nil {
+		view.mapContexts = make(map[win.HWND]navigationContext)
+	}
+	previous, known := view.mapContexts[hWnd]
+	if known && previous != context {
+		view.cache.Invalidate()
+		delete(view.mapIdentities, hWnd)
+		view.mu.Lock()
+		delete(view.navigationStates, hWnd)
+		view.mu.Unlock()
+	}
+	view.mapContexts[hWnd] = context
 }
 
 func hasNearbyTransition(stairs []navigation.Stair, position game.GamePos) bool {

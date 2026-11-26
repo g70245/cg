@@ -224,10 +224,18 @@ func direction(deltaEast, deltaSouth int64) string {
 type PathResolver struct {
 	mu    sync.Mutex
 	root  string
-	paths map[uint32]string
+	paths map[mapPathKey]string
 }
 
-func (resolver *PathResolver) Resolve(gameDir string, code uint32) (string, error) {
+type mapPathKey struct {
+	server string
+	code   uint32
+}
+
+func (resolver *PathResolver) Resolve(gameDir string, server string, code uint32) (string, error) {
+	if !validServerDirectory(server) {
+		return "", ErrUnsupportedServer
+	}
 	if strings.TrimSpace(gameDir) == "" || code == 0 {
 		return "", errors.New("map location is unavailable")
 	}
@@ -241,42 +249,40 @@ func (resolver *PathResolver) Resolve(gameDir string, code uint32) (string, erro
 	defer resolver.mu.Unlock()
 	if resolver.root != root {
 		resolver.root = root
-		resolver.paths = make(map[uint32]string)
+		resolver.paths = make(map[mapPathKey]string)
 	}
-	if path := resolver.paths[code]; isRegularFile(path) {
+	key := mapPathKey{server: server, code: code}
+	if path := resolver.paths[key]; isRegularFile(path) {
 		return path, nil
 	}
-	path, err := findMapFileAtCommonDepth(mapRoot, code)
+	path, err := findMapFileAtCommonDepth(mapRoot, server, code)
 	if err != nil {
 		return "", err
 	}
 	if path != "" {
 		if resolver.paths == nil {
-			resolver.paths = make(map[uint32]string)
+			resolver.paths = make(map[mapPathKey]string)
 		}
-		resolver.paths[code] = path
+		resolver.paths[key] = path
 		return path, nil
 	}
 	return "", errors.New("map data is unavailable")
 }
 
-func findMapFileAtCommonDepth(mapRoot string, code uint32) (string, error) {
+func findMapFileAtCommonDepth(mapRoot string, server string, code uint32) (string, error) {
 	name := strconv.FormatUint(uint64(code), 10) + ".dat"
-	patterns := []string{
+	paths := []string{
+		filepath.Join(mapRoot, "1", server, name),
 		filepath.Join(mapRoot, name),
-		filepath.Join(mapRoot, "*", name),
-		filepath.Join(mapRoot, "*", "*", name),
-		filepath.Join(mapRoot, "*", "*", "*", name),
+		filepath.Join(mapRoot, "0", name),
 	}
-	for _, pattern := range patterns {
-		matches, err := filepath.Glob(pattern)
-		if err != nil {
-			return "", fmt.Errorf("match map data: %w", err)
+	for _, path := range paths {
+		info, err := os.Stat(path)
+		if err != nil && !os.IsNotExist(err) {
+			return "", fmt.Errorf("inspect map candidate: %w", err)
 		}
-		for _, match := range matches {
-			if isRegularFile(match) {
-				return match, nil
-			}
+		if err == nil && info.Mode().IsRegular() {
+			return path, nil
 		}
 	}
 	return "", nil

@@ -4,9 +4,25 @@ import (
 	"fmt"
 	"regexp"
 	"syscall"
+	"unsafe"
 
 	"github.com/g70245/win"
 )
+
+var getWindowTextW = syscall.NewLazyDLL("user32.dll").NewProc("GetWindowTextW")
+
+// WindowTitle reads a title without activating or sending input to the window.
+func WindowTitle(hWnd win.HWND) (string, error) {
+	buffer := make([]uint16, 4096)
+	n, _, err := getWindowTextW.Call(uintptr(hWnd), uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
+	if n == 0 {
+		return "", fmt.Errorf("read window title: empty or unavailable title (%v)", err)
+	}
+	if n >= uintptr(len(buffer)-1) {
+		return "", fmt.Errorf("read window title: truncated title")
+	}
+	return syscall.UTF16ToString(buffer[:n]), nil
+}
 
 var (
 	CLASS_PATTERN = `^Blue$|^Sandbox:CG\d+:Blue$`

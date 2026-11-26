@@ -29,6 +29,7 @@ const (
 
 var (
 	ErrMapUpdating         = errors.New("navigation map data is updating")
+	ErrContextChanged      = errors.New("navigation context changed")
 	errRunnerConfiguration = errors.New("navigation runner is not configured")
 )
 
@@ -239,6 +240,10 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 
 		snapshot, err := runner.ReadSnapshot()
 		if err != nil {
+			if errors.Is(err, ErrContextChanged) || errors.Is(err, ErrUnsupportedServer) {
+				reportStatus("Navigation stopped")
+				return nil
+			}
 			if errors.Is(err, ErrMapUpdating) {
 				reportStatus(StatusLoading)
 			} else {
