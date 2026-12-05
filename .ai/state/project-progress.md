@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-11-26
+Last updated: 2026-11-30
 
 ## Project direction
 
@@ -8,6 +8,8 @@ Maintain a reliable Windows build and packaging path while incrementally adding 
 
 ## Completed work
 
+- Extended existing battle HP/MP group monitoring to normal-scene workers with movement set to `None`. For automatic movement, HP/MP checks now precede the movement-time inventory and lure checks.
+- Added group MP and Pet MP checks to automatic maze navigation before its first movement command and after observed battle interruptions. Low MP stops navigation with an inline status and an alert; read failure stops navigation with an inline status and a diagnostic log. Navigation uses its own stop state.
 - Fixed cross-server maze-file selection by deriving the server directory from the selected window title, restricting maze lookup to that directory, scoping path caches by folder/server/map code, and discarding traversal state on context changes. Adopted provisional mappings for servers 1..6; live reads verified title parsing for 櫻之舞 and 雙子座 and shared-map loading, while the remaining mappings/title formats still need live validation. Added duplicate-map, unsupported-title, shared-map, and context-lifecycle regression coverage.
 - Documented the repository architecture in `docs/architecture.md`.
 - Added and verified the Windows build and packaging documentation and tooling.

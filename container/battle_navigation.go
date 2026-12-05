@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"log"
 	"math"
 	"sort"
 	"sync"
@@ -73,6 +74,7 @@ type battleNavigationView struct {
 	gameDir             func() string
 	readSnapshot        func(win.HWND) (navigationSnapshot, error)
 	readServer          func(win.HWND) (string, error)
+	checkMana           func() (bool, error)
 	newRunner           func(win.HWND) navigation.Runner
 	closeWindows        func(win.HWND)
 	beeperReady         func() bool
@@ -452,7 +454,7 @@ func (view *battleNavigationView) toggleNavigation() {
 
 func (view *battleNavigationView) startNavigation() {
 	status, _ := view.navigationStatus.Get()
-	if status == navigation.StatusVerification && view.stopBeeper != nil {
+	if (status == navigation.StatusVerification || status == navigation.StatusLowMana) && view.stopBeeper != nil {
 		view.stopBeeper()
 	}
 	view.stopNavigation(true)
@@ -551,7 +553,7 @@ func (view *battleNavigationView) navigationRunner(hWnd win.HWND) navigation.Run
 		}
 		return nil
 	}
-	return navigation.Runner{
+	runner := navigation.Runner{
 		ReadSnapshot: func() (navigation.MovementSnapshot, error) {
 			if err := checkContext(); err != nil {
 				return navigation.MovementSnapshot{}, err
@@ -573,7 +575,18 @@ func (view *battleNavigationView) navigationRunner(hWnd win.HWND) navigation.Run
 			return game.IsVerificationTriggered(view.gameDir())
 		},
 		OnVerification: view.playBeeper,
+		OnLowMana:      view.playBeeper,
 	}
+	if view.checkMana != nil {
+		runner.CheckMana = func() (bool, error) {
+			low, err := view.checkMana()
+			if err != nil {
+				log.Printf("Navigation MP check failed: %v", err)
+			}
+			return low, err
+		}
+	}
+	return runner
 }
 
 func (view *battleNavigationView) navigationState(hWnd win.HWND) *navigation.TraversalState {

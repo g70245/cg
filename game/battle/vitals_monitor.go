@@ -88,7 +88,17 @@ func (m *VitalsMonitor) Block() bool {
 }
 
 func (m *VitalsMonitor) Check() (bool, error) {
+	return m.check(true)
+}
+
+// CheckMana uses the group's MP settings without consulting its movement block.
+func (m *VitalsMonitor) CheckMana() (bool, error) {
+	return m.check(false)
+}
+
+func (m *VitalsMonitor) check(includeHealth bool) (bool, error) {
 	characterHealthEnabled, characterHealthRatio := m.characterHealth.get()
+	characterHealthEnabled = includeHealth && characterHealthEnabled
 	characterManaEnabled, characterManaRatio := m.characterMana.get()
 	if characterHealthEnabled || characterManaEnabled {
 		for _, hWnd := range m.hWnds {
@@ -124,6 +134,7 @@ func (m *VitalsMonitor) Check() (bool, error) {
 	}
 
 	petHealthEnabled, petHealthRatio := m.petHealth.get()
+	petHealthEnabled = includeHealth && petHealthEnabled
 	petManaEnabled, petManaRatio := m.petMana.get()
 	if petHealthEnabled || petManaEnabled {
 		for _, hWnd := range m.hWnds {

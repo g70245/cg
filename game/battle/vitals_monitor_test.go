@@ -52,6 +52,62 @@ func TestVitalsMonitorChecksCharacterHealthAndManaWithOneRead(t *testing.T) {
 	}
 }
 
+func TestCheckManaUsesOnlyEnabledManaMonitorsAcrossGroup(t *testing.T) {
+	characterReads, petReads := 0, 0
+	teammateMP := uint32(80)
+	petActive := false
+	monitor := newVitalsMonitorWith(
+		[]win.HWND{1, 2},
+		func(hWnd win.HWND) (game.CharacterStatus, error) {
+			characterReads++
+			mp := uint32(80)
+			if hWnd == 2 {
+				mp = teammateMP
+			}
+			return game.CharacterStatus{MaximumHP: 100, CurrentMP: mp, MaximumMP: 100}, nil
+		},
+		func(win.HWND) (uint32, error) {
+			t.Fatal("MP check read riding steps")
+			return 0, nil
+		},
+		func(hWnd win.HWND, slot int) (game.PetStatus, error) {
+			petReads++
+			if hWnd == 2 && slot == game.PET_SLOT_COUNT-1 && petActive {
+				return game.PetStatus{State: game.PET_STATE_ACTIVE, CurrentMP: 10, MaximumMP: 100}, nil
+			}
+			return game.PetStatus{State: 1}, nil
+		},
+	)
+	monitor.SetCharacterHealth(true, 0.5)
+	monitor.SetPetHealth(true, 0.5)
+	monitor.Block()
+	for _, tt := range []struct {
+		name            string
+		character, pet  bool
+		active, wantLow bool
+		mp              uint32
+		wantCharacter   int
+		wantPets        int
+	}{
+		{name: "disabled"},
+		{name: "MP healthy despite HP and block", character: true, mp: 80, wantCharacter: 2},
+		{name: "teammate MP low", character: true, mp: 10, wantLow: true, wantCharacter: 2},
+		{name: "inactive pet ignored", pet: true, wantPets: 2 * game.PET_SLOT_COUNT},
+		{name: "active pet MP low", pet: true, active: true, wantLow: true, wantPets: 2 * game.PET_SLOT_COUNT},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			characterReads, petReads = 0, 0
+			teammateMP, petActive = tt.mp, tt.active
+			monitor.SetCharacterMana(tt.character, 0.5)
+			monitor.SetPetMana(tt.pet, 0.5)
+			low, err := monitor.CheckMana()
+			if err != nil || low != tt.wantLow || characterReads != tt.wantCharacter || petReads != tt.wantPets || !monitor.IsBlocked() {
+				t.Fatalf("CheckMana() = (%t, %v), reads = (%d, %d), blocked = %t", low, err, characterReads, petReads, monitor.IsBlocked())
+			}
+		})
+	}
+}
+
 func TestVitalsMonitorChecksEveryCharacterHandle(t *testing.T) {
 	read := make(map[win.HWND]int)
 	monitor := newVitalsMonitorWith(

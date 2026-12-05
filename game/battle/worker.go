@@ -144,15 +144,6 @@ func (w *Worker) Work() bool {
 					}
 				case game.NORMAL_SCENE:
 					mode := w.MovementMode()
-					if mode == movement.None {
-						break
-					}
-
-					if isOutOfResource || w.sharedInventoryStatus.Load() {
-						w.pause(&actionState)
-						utils.Beeper.Play()
-						break
-					}
 					if w.vitalsMonitor.IsBlocked() {
 						w.pause(&actionState)
 						break
@@ -170,6 +161,15 @@ func (w *Worker) Work() bool {
 							utils.Beeper.Play()
 						}
 						w.pause(&actionState)
+						break
+					}
+					if mode == movement.None {
+						break
+					}
+
+					if isOutOfResource || w.sharedInventoryStatus.Load() {
+						w.pause(&actionState)
+						utils.Beeper.Play()
 						break
 					}
 					movementState.Mode = mode

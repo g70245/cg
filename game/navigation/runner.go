@@ -19,6 +19,8 @@ const (
 	StatusNoExploration         = "No unexplored route"
 	StatusNotInMaze             = "Not in a maze"
 	StatusVerification          = "Verification required"
+	StatusLowMana               = "Low MP"
+	StatusManaCheckFailed       = "MP check failed."
 	defaultPollInterval         = 50 * time.Millisecond
 	defaultVerificationInterval = 500 * time.Millisecond
 	defaultStepTimeout          = 300 * time.Millisecond
@@ -56,6 +58,8 @@ type Runner struct {
 	VerificationTriggered func() bool
 	OnVerification        func()
 	VerificationInterval  time.Duration
+	CheckMana             func() (low bool, err error)
+	OnLowMana             func()
 }
 
 type TraversalState struct {
@@ -194,6 +198,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 	var forcedProbe *exitProbe
 	arrivedTarget := false
 	recoveryUsed := false
+	manaCheckPending := runner.CheckMana != nil
 	lastStatus := ""
 	var lastVerificationCheck time.Time
 	reportStatus := func(status string) {
@@ -243,6 +248,10 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 			if errors.Is(err, ErrContextChanged) || errors.Is(err, ErrUnsupportedServer) {
 				reportStatus("Navigation stopped")
 				return nil
+			}
+			// A battle can start while map data is unavailable.
+			if runner.CheckMana != nil && !manaCheckPending && !runner.CanMove() {
+				manaCheckPending = true
 			}
 			if errors.Is(err, ErrMapUpdating) {
 				reportStatus(StatusLoading)
@@ -294,6 +303,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		}
 
 		if !runner.CanMove() {
+			manaCheckPending = runner.CheckMana != nil
 			if pending != nil {
 				pending.lastProgress = time.Now()
 			}
@@ -455,6 +465,30 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		case <-cancel:
 			return nil
 		default:
+		}
+		if manaCheckPending {
+			low, err := runner.CheckMana()
+			select {
+			case <-cancel:
+				return nil
+			default:
+			}
+			if err != nil {
+				reportStatus(StatusManaCheckFailed)
+				return nil
+			}
+			if low {
+				reportStatus(StatusLowMana)
+				if runner.OnLowMana != nil {
+					runner.OnLowMana()
+				}
+				return nil
+			}
+			// Recheck the party after the memory reads, before sending input.
+			if !runner.CanMove() {
+				continue
+			}
+			manaCheckPending = false
 		}
 		runner.Move(delta)
 		heading = direction

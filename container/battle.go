@@ -222,6 +222,7 @@ func newBatttleGroupContainer(games game.Games, allGames game.Games, destroy, re
 		restoreFullView: restoreFullView,
 	})
 	navigation := newBattleNavigationView(games, allGames, r.getGameDir, resizeCollapsedView)
+	navigation.checkMana = vitalsMonitor.CheckMana
 	navigation.setWorkers(workers)
 
 	groupView = newBattleGroupView(menu, navigation, ridingSteps, gameWidget)
