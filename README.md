@@ -161,7 +161,7 @@ game/production/  Production workflow and workers
 internal/         Win32, process-memory, color, and filesystem primitives
 utils/            Audio alerts
 scripts/          Windows build and packaging commands
-docs/             Architecture and Windows build documentation
+docs/             Game knowledge, architecture, and Windows build documentation
 ```
 
 For a detailed package map, runtime flow, compatibility assumptions, and known technical debt, read [Architecture](docs/architecture.md).
@@ -179,6 +179,8 @@ Repository-specific AI-assisted development rules and task state live under `.ai
 
 ## Documentation
 
+- [Game Wiki](docs/game-wiki.md)
+- [Game Memory Layout](docs/game-memory-layout.md)
 - [Architecture and technical debt](docs/architecture.md)
 - [Windows build and packaging guide](docs/build-windows.md)
 

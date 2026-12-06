@@ -6,7 +6,7 @@ This document records reusable process-memory knowledge confirmed through live r
 
 All offsets are relative to the compatible client's main module unless stated otherwise. The layout is client-version-specific and must be revalidated after a client update.
 
-The observations below were last validated on 2026-09-21. The character-status, local-pet-status, remaining-riding-steps, wild-battle level-one, and flawless-pet readers are currently implemented in the application; the party-actor layout remains documented knowledge for future work.
+The initial layout was validated on 2026-09-21. Later observations are dated in their sections. The character-status, local-pet-status, remaining-riding-steps, wild-battle level-one, and flawless-pet readers are implemented in the application. The party-actor layout is available as a reference for future work.
 
 ## XOR-encoded values
 
@@ -79,7 +79,14 @@ actorPointer = littleEndianUint32(entryAddress)
 slot         = 0..19
 ```
 
-Slots `0..9` represent the right side of the battle screen and slots `10..19` represent the left side. Within each side, the first five and second five entries are the two formation rows; paired positions differ by five. Empty positions contain a null pointer. The table represents logical battle positions rather than actor creation order, so populated entries need not form one packed sequence.
+Slots `0..9` represent the right side of the battle screen and slots `10..19` represent the left side. The following row mapping was observed in wild encounters. Paired positions differ by five.
+
+| Side | Back row | Front row |
+| --- | --- | --- |
+| Right (friendly) | `0..4` | `5..9` |
+| Left (enemy) | `10..14` | `15..19` |
+
+Empty positions contain a null pointer. The table follows logical battle positions, so occupied slots can have gaps. A single window exposes the slots and names for both sides.
 
 Wild encounters consistently place the player's side on the right and monsters on the left, making slots `10..19` the enemy range used by Flawless Pet monitoring. Player-versus-player battles may assign the local player to either side, so the wild-encounter rule must not be treated as a universal enemy-side rule.
 
@@ -96,6 +103,17 @@ Observed actor fields include:
 | `+0x1B0` | Current MP XOR block |
 | `+0x1C0` | Maximum MP XOR block |
 | `+0x1D0` | Level |
+
+### Candidate character and pet classification
+
+In one wild encounter on 2026-12-06, a little-endian 32-bit read at `context + 0xFDC` returned `5` for all five friendly back-row actors and `9` for all five friendly front-row actors. The context pointer comes from `actor + 0x00C`.
+
+- The local character was matched independently using maximum HP and MP. It occupied slot `2` and had value `5`.
+- The local active pet was matched by its name in the state-`2` local pet slot. It occupied slot `7` and had value `9`.
+
+The sample groups actor type and row together. Verify the value with a character in the front row or a pet in the back row before using it for team-wide classification.
+
+### Attached layers and encounter monitors
 
 The actor context stores two dedicated special-layer pointers:
 
@@ -168,12 +186,13 @@ Confirmed:
 - Dynamic absolute actor addresses differ between client processes.
 - The remaining-riding-steps field and its `800 * pet loyalty ratio` initial value.
 - The `50`-steps-per-escape cost and the resulting `150`-step movement reserve.
-- The 20-entry battle actor table, four-byte pointer stride, and left/right side ranges.
+- The 20-entry battle actor table, four-byte pointer stride, and front/back row ranges in wild battles.
 - The actor level field at `+0x1D0` and the left-side Level 1 monitor built from it.
 - The variant-2 layer pointer, parent and slot validation fields, and flawless-pet resource ID `0x1C46E`.
 
 Not yet confirmed:
 
+- Whether the candidate value at `context + 0xFDC` follows character or pet identity when the actors swap rows.
 - A stable actor identity field for distinguishing the local character from teammates.
 - The party actor table's total entry count and empty/stale-entry lifecycle.
 - Whether the non-character entries are pet actors, wrappers, or another actor type.
