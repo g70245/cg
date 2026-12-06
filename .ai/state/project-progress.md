@@ -69,6 +69,7 @@ Maintain a reliable Windows build and packaging path while incrementally adding 
 ## Active tasks
 
 - [`activity-monitor-custom-phrases`](tasks/activity-monitor-custom-phrases.md) (`planned`): add group-local runtime activity phrases through a separate UI control while retaining the existing monitoring toggle.
+- [`enemy-stealable-item-detection`](tasks/enemy-stealable-item-detection.md) (`active`): locate and decode enemy-held stealable item records for position alerts.
 
 ## Important decisions
 
