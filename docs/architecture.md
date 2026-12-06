@@ -300,6 +300,8 @@ Navigation Play requires configured alert music so verification monitoring canno
 
 Maze traversal uses the battle group's current `MP` and `Pet MP` settings. It checks all grouped characters and active pets covered by enabled settings before the first movement command and before resuming movement after observing any group window outside the normal scene. A scene interruption observed while map data is unavailable also schedules the next check. With both MP settings disabled, the check performs no MP reads. Navigation uses the same MP readers and ratio checks as Battle with its own stop state.
 
+When the group returns to the normal scene, maze navigation waits for the selected character's coordinates to settle. If the interrupted waypoint has yet to be reached, the runner discards that movement attempt and replans from the current tile without counting a stall. A waypoint already reached is processed normally, including waiting for a stair transition. This also applies when map data was unavailable during the pause.
+
 A low MP result ends navigation before the next movement command, shows `Low MP` to the right of the current coordinates, and starts the configured alert once. An MP read failure ends navigation at the same point, shows `MP check failed.`, and logs the error. Pressing Play again clears the navigation status, stops a prior low-MP alert, and checks the current MP again before moving.
 
 3. `generateGameWidget` updates synchronized worker configuration for movement, enemy order, and actions. Each `Work` call uses a deep action snapshot so UI edits cannot mutate an executing state machine.

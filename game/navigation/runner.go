@@ -198,6 +198,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 	var forcedProbe *exitProbe
 	arrivedTarget := false
 	recoveryUsed := false
+	movementInterrupted := false
 	manaCheckPending := runner.CheckMana != nil
 	lastStatus := ""
 	var lastVerificationCheck time.Time
@@ -249,9 +250,9 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 				reportStatus("Navigation stopped")
 				return nil
 			}
-			// A battle can start while map data is unavailable.
-			if runner.CheckMana != nil && !manaCheckPending && !runner.CanMove() {
-				manaCheckPending = true
+			if !movementInterrupted && !runner.CanMove() {
+				movementInterrupted = true
+				manaCheckPending = runner.CheckMana != nil
 			}
 			if errors.Is(err, ErrMapUpdating) {
 				reportStatus(StatusLoading)
@@ -303,12 +304,22 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		}
 
 		if !runner.CanMove() {
+			movementInterrupted = true
 			manaCheckPending = runner.CheckMana != nil
-			if pending != nil {
-				pending.lastProgress = time.Now()
-			}
 			reportStatus(StatusPaused)
 			continue
+		}
+
+		if movementInterrupted {
+			if !snapshot.PositionSettled {
+				continue
+			}
+			// A scene interruption can cancel the click before it reaches its target.
+			if pending != nil && snapshot.Position != pending.target {
+				pending = nil
+				reportStatus(StatusReplanning)
+			}
+			movementInterrupted = false
 		}
 
 		if pending != nil {

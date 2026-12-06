@@ -1,6 +1,7 @@
 package navigation
 
 import (
+	"context"
 	"reflect"
 	"sync"
 	"testing"
@@ -551,6 +552,64 @@ func TestRunnerWaitsUntilEveryWindowCanMove(t *testing.T) {
 	close(cancel)
 	if err := <-done; err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRunnerReplansInterruptedStairMove(t *testing.T) {
+	for _, tt := range []struct {
+		name           string
+		mapUnavailable bool
+	}{
+		{name: "map available during battle"},
+		{name: "map unavailable during battle", mapUnavailable: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := walkableMap(8, 1)
+			data.Stairs = []Stair{{East: 0, Type: StairDown}, {East: 7, Type: StairDown}}
+			position := Point{East: 5}
+			tick := 0
+			var moves []Point
+			var moveTicks []int
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			runner := Runner{
+				PollInterval: time.Millisecond,
+				StepTimeout:  15 * time.Millisecond,
+				ReadSnapshot: func() (MovementSnapshot, error) {
+					tick++
+					if tt.mapUnavailable && tick >= 3 && tick <= 5 {
+						return MovementSnapshot{}, ErrMapUpdating
+					}
+					settled := tick != 6
+					exactEast := float64(position.East)
+					if !settled {
+						exactEast += 0.25
+					}
+					return MovementSnapshot{
+						MapCode: 699, InMaze: true, Map: data, Position: position,
+						PositionSettled: settled, ExactEast: exactEast,
+					}, nil
+				},
+				CanMove: func() bool { return tick < 3 || tick > 5 },
+				Move: func(delta Point) {
+					moves = append(moves, delta)
+					moveTicks = append(moveTicks, tick)
+					if len(moves) == 1 {
+						position = Point{East: 6}
+						return
+					}
+					cancel()
+				},
+			}
+			if err := runner.Run(ctx.Done(), StairDown, nil); err != nil {
+				t.Fatal(err)
+			}
+			wantMoves := []Point{{East: 2}, {East: 1}}
+			wantTicks := []int{1, 7}
+			if !reflect.DeepEqual(moves, wantMoves) || !reflect.DeepEqual(moveTicks, wantTicks) {
+				t.Fatalf("moves = %v at ticks %v, want %v at ticks %v", moves, moveTicks, wantMoves, wantTicks)
+			}
+		})
 	}
 }
 
