@@ -81,6 +81,37 @@ func readBattleAllies(readMemory processMemoryReader) ([BattleAllySlotCount]Batt
 	return allies, nil
 }
 
+// ReadLivingBattleEnemySlots reports occupied slots with positive HP on the wild enemy side.
+// Index zero refers to BATTLE_ENEMY_SLOT_START.
+func ReadLivingBattleEnemySlots(hWnd win.HWND) ([BATTLE_ENEMY_SLOT_COUNT]bool, error) {
+	return readLivingBattleEnemySlots(func(address uint32, size uint) ([]byte, error) {
+		return internal.ReadMemoryAtAddress(hWnd, address, size)
+	})
+}
+
+func readLivingBattleEnemySlots(readMemory processMemoryReader) ([BATTLE_ENEMY_SLOT_COUNT]bool, error) {
+	var living [BATTLE_ENEMY_SLOT_COUNT]bool
+	actors, err := readBattleEnemyActors(readMemory)
+	if err != nil {
+		return living, err
+	}
+
+	for index, actor := range actors {
+		if actor == 0 {
+			continue
+		}
+		data, err := readMemory(actor+battleActorHPOffset, xorValueSize)
+		if err != nil {
+			return [BATTLE_ENEMY_SLOT_COUNT]bool{}, fmt.Errorf("read enemy slot %d HP: %w", BATTLE_ENEMY_SLOT_START+index, err)
+		}
+		if len(data) < xorValueSize {
+			return [BATTLE_ENEMY_SLOT_COUNT]bool{}, fmt.Errorf("read enemy slot %d HP: got %d bytes, want %d", BATTLE_ENEMY_SLOT_START+index, len(data), xorValueSize)
+		}
+		living[index] = decodeXORValue(data) > 0
+	}
+	return living, nil
+}
+
 func readBattleEnemyActors(readMemory processMemoryReader) ([]uint32, error) {
 	actors, err := readBattleActors(readMemory, BATTLE_ENEMY_SLOT_START, BATTLE_ENEMY_SLOT_COUNT)
 	if err != nil {

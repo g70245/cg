@@ -86,6 +86,23 @@ Slots `0..9` represent the right side of the battle screen and slots `10..19` re
 | Right (friendly) | `0..4` | `5..9` |
 | Left (enemy) | `10..14` | `15..19` |
 
+Live wild encounters matched three occupied enemy slots to the existing click targets:
+
+| Actor slot | Screen position | Click target | Observed actor coordinates |
+| --- | --- | --- | --- |
+| `10` | Back row, center | `T3` | `(158, 178)` |
+| `12` | Back row, one position left of center | `T2` | `(94, 214)` |
+| `15` | Front row, center | `B3` | `(218, 228)` |
+
+These observations support the candidate order below, which follows the observed friendly-side order. Each row is listed from screen left to right. The other seven slots still need live confirmation.
+
+| Click targets | Candidate actor slots |
+| --- | --- |
+| `T1` through `T5` | `14, 12, 10, 11, 13` |
+| `B1` through `B5` | `19, 17, 15, 16, 18` |
+
+Enemy detection reads slots 10 through 19 once per detection pass. It skips null slots and treats an occupied slot as living when its current HP XOR block decodes to a positive value. In one live encounter, slot 15 became null after the front-center enemy was defeated while the back-center enemy in slot 10 remained active.
+
 Empty positions contain a null pointer. The table follows logical battle positions, so occupied slots can have gaps. A single window exposes the slots and names for both sides.
 
 Wild encounters consistently place the player's side on the right and monsters on the left, making slots `10..19` the enemy range used by Flawless Pet monitoring. Player-versus-player battles may assign the local player to either side, so the wild-encounter rule must not be treated as a universal enemy-side rule.

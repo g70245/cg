@@ -4,12 +4,48 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"slices"
 	"testing"
 
 	"cg/game"
 
 	"github.com/g70245/win"
 )
+
+func TestLivingEnemyTargetSlotMapping(t *testing.T) {
+	want := [...]game.CheckTarget{
+		MON_POS_T_3, MON_POS_T_4, MON_POS_T_2, MON_POS_T_5, MON_POS_T_1,
+		MON_POS_B_3, MON_POS_B_4, MON_POS_B_2, MON_POS_B_5, MON_POS_B_1,
+	}
+	for index, target := range want {
+		var living [game.BATTLE_ENEMY_SLOT_COUNT]bool
+		living[index] = true
+		if got := livingEnemyTargets(living); !slices.Equal(got, []game.CheckTarget{target}) {
+			t.Errorf("slot %d maps to %v, want %v", game.BATTLE_ENEMY_SLOT_START+index, got, target)
+		}
+	}
+}
+
+func TestCustomEnemyTargetsKeepsFormationAvailableToTShapedSkill(t *testing.T) {
+	living := livingEnemyTargets([game.BATTLE_ENEMY_SLOT_COUNT]bool{
+		0: true, 1: true, 2: true, 5: true,
+	})
+	custom := []game.CheckTarget{MON_POS_B_3, MON_POS_T_1, MON_POS_T_2}
+	want := []game.CheckTarget{MON_POS_B_3, MON_POS_T_2}
+	if got := customEnemyTargets(custom, living); !slices.Equal(got, want) {
+		t.Fatalf("customEnemyTargets() = %v, want %v", got, want)
+	}
+	if got := customEnemyTargets([]game.CheckTarget{MON_POS_T_1}, living); len(got) != 0 {
+		t.Errorf("customEnemyTargets() selected %v with no living custom target", got)
+	}
+	if len(living) != 4 {
+		t.Fatalf("full formation size = %d, want 4", len(living))
+	}
+	target, found := findBestTShapedEnemyTarget(living, func(int) int { return 0 })
+	if !found || *target != MON_POS_T_3 {
+		t.Fatalf("T-shaped target = %v, %t, want T3, true", target, found)
+	}
+}
 
 func TestGetSkillWindowPosFromCapture(t *testing.T) {
 	capture := image.NewRGBA(image.Rect(0, 0, game.GAME_WIDTH, game.GAME_HEIGHT))

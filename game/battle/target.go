@@ -3,6 +3,7 @@ package battle
 import (
 	"image"
 	"log"
+	"slices"
 	"time"
 
 	"cg/game"
@@ -41,7 +42,6 @@ var (
 
 	F4_W                  = []game.CheckTarget{MON_POS_T_5, MON_POS_B_5, MON_POS_T_4, MON_POS_B_4, MON_POS_B_3, MON_POS_T_3, MON_POS_T_2, MON_POS_B_2, MON_POS_T_1, MON_POS_B_1}
 	F4_P                  = []game.CheckTarget{MON_POS_B_3, MON_POS_T_5, MON_POS_B_5, MON_POS_T_4, MON_POS_B_4, MON_POS_T_3, MON_POS_T_2, MON_POS_B_2, MON_POS_T_1, MON_POS_B_1}
-	AllEnemies            = []game.CheckTarget{MON_POS_T_1, MON_POS_T_2, MON_POS_T_3, MON_POS_T_4, MON_POS_T_5, MON_POS_B_1, MON_POS_B_2, MON_POS_B_3, MON_POS_B_4, MON_POS_B_5}
 	EnemyEnumMap          = map[enemy.Position]game.CheckTarget{enemy.T1: MON_POS_T_1, enemy.T2: MON_POS_T_2, enemy.T3: MON_POS_T_3, enemy.T4: MON_POS_T_4, enemy.T5: MON_POS_T_5, enemy.B1: MON_POS_B_1, enemy.B2: MON_POS_B_2, enemy.B3: MON_POS_B_3, enemy.B4: MON_POS_B_4, enemy.B5: MON_POS_B_5}
 	tShapedEnemyNeighbors = map[game.CheckTarget][]game.CheckTarget{
 		MON_POS_T_1: {MON_POS_T_2, MON_POS_B_1},
@@ -69,13 +69,30 @@ var flawlessPetColors = []win.COLORREF{
 	COLOR_BATTLE_FLAWLESS_PET_NIGHT,
 }
 
-func (s *ActionState) getEnemies(checkTargets []game.CheckTarget) []game.CheckTarget {
-	targets := []game.CheckTarget{}
+// The actor table starts each row at its center. Click positions run left to right.
+var enemyTargetPositions = [game.BATTLE_ENEMY_SLOT_COUNT]struct {
+	slot   int
+	target game.CheckTarget
+}{
+	{14, MON_POS_T_1}, {12, MON_POS_T_2}, {10, MON_POS_T_3}, {11, MON_POS_T_4}, {13, MON_POS_T_5},
+	{19, MON_POS_B_1}, {17, MON_POS_B_2}, {15, MON_POS_B_3}, {16, MON_POS_B_4}, {18, MON_POS_B_5},
+}
 
-	for i := range checkTargets {
-		internal.MoveCursorWithDuration(s.hWnd, checkTargets[i].X, checkTargets[i].Y, DURATION_MONSTER_DETECING_CURSOR_MOV)
-		if internal.GetColor(s.hWnd, game.MENU_ESC.X, game.MENU_ESC.Y) == game.COLOR_MENU_HIDDEN {
-			targets = append(targets, checkTargets[i])
+func livingEnemyTargets(living [game.BATTLE_ENEMY_SLOT_COUNT]bool) []game.CheckTarget {
+	var targets []game.CheckTarget
+	for _, position := range enemyTargetPositions {
+		if living[position.slot-game.BATTLE_ENEMY_SLOT_START] {
+			targets = append(targets, position.target)
+		}
+	}
+	return targets
+}
+
+func customEnemyTargets(custom, living []game.CheckTarget) []game.CheckTarget {
+	var targets []game.CheckTarget
+	for _, target := range custom {
+		if slices.Contains(living, target) {
+			targets = append(targets, target)
 		}
 	}
 	return targets

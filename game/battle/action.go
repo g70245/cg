@@ -96,9 +96,13 @@ func (s *ActionState) Act() {
 	for game.IsBattleScene(s.hWnd) && s.isEnabled() {
 		s.wait()
 		s.executeActivity()
-		s.detectEnemies()
+		enemiesDetected := s.detectEnemies()
 		s.executeLevelOneChecker()
 		s.executeFlawlessPetChecker()
+		if !enemiesDetected {
+			time.Sleep(DURATION_BATTLE_ACTION_WAITING_LOOP)
+			continue
+		}
 		s.executeCharacterStateMachine()
 		s.wait()
 		s.executeCharacterStateMachine()
@@ -179,7 +183,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 		switch s.CharacterActions[s.currentCharacterActionId].Action {
 		case character.Attack:
 			s.enableBattleCommandAttack()
-			if s.attack(s.isCharacterActionSuccessful) {
+			if s.tryEnemyTargets(s.isCharacterActionSuccessful) {
 				s.logH("attacked")
 				s.setSuccessState(role.Character)
 			} else {
@@ -197,7 +201,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 				} else if s.isCharacterActionSuccessful() {
 					s.logH("used a skill")
 					s.setSuccessState(role.Character)
-				} else if s.attack(s.isCharacterActionSuccessful) {
+				} else if s.tryEnemyTargets(s.isCharacterActionSuccessful) {
 					s.logH("used a skill")
 					s.setSuccessState(role.Character)
 				} else {
@@ -225,7 +229,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 				} else if s.isCharacterActionSuccessful() {
 					s.logH("used a T-shaped skill")
 					s.setSuccessState(role.Character)
-				} else if s.attackTarget(target, s.isCharacterActionSuccessful) {
+				} else if s.tryEnemyTarget(target, s.isCharacterActionSuccessful) {
 					s.logH("used a T-shaped skill")
 					s.setSuccessState(role.Character)
 				} else {
@@ -254,7 +258,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 				} else if s.isCharacterActionSuccessful() {
 					s.logH("used a skill")
 					s.setSuccessState(role.Character)
-				} else if s.attack(s.isCharacterActionSuccessful) {
+				} else if s.tryEnemyTargets(s.isCharacterActionSuccessful) {
 					s.logH("used a skill")
 					s.setSuccessState(role.Character)
 				} else {
@@ -301,7 +305,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 					if s.isInventoryStillOpened(px, py) {
 						s.logH("failed at double clicking")
 						s.setFailureState(role.Character)
-					} else if s.attack(s.isCharacterActionSuccessful) {
+					} else if s.tryEnemyTargets(s.isCharacterActionSuccessful) {
 						s.logH("throwed a bomb")
 						s.setSuccessState(role.Character)
 					} else {
@@ -392,7 +396,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 					} else if s.isCharacterActionSuccessful() {
 						s.logH("used a skill")
 						s.setSuccessState(role.Character)
-					} else if s.attack(s.isCharacterActionSuccessful) {
+					} else if s.tryEnemyTargets(s.isCharacterActionSuccessful) {
 						s.logH("used a skill")
 						s.setSuccessState(role.Character)
 					} else {
@@ -575,7 +579,7 @@ func (s *ActionState) executePetStateMachiine() {
 			s.openPetSkillWindow()
 			if x, y, ok := s.getSkillWindowPos(); ok {
 				game.UsePetSkill(s.hWnd, x, y, 1)
-				if s.attack(s.isPetActionSuccessful) {
+				if s.tryEnemyTargets(s.isPetActionSuccessful) {
 					s.logP("attacked")
 					s.setSuccessState(role.Pet)
 				} else {
@@ -617,7 +621,7 @@ func (s *ActionState) executePetStateMachiine() {
 				game.UsePetSkill(s.hWnd, x, y, offset)
 				if s.didPetMissSkill() || s.didOnRideMissSkill() {
 					s.logP("missed the skill button or is out of mana")
-				} else if s.attack(s.isPetActionSuccessful) {
+				} else if s.tryEnemyTargets(s.isPetActionSuccessful) {
 					s.logP("used a skill")
 					s.setSuccessState(role.Pet)
 				} else {
@@ -641,7 +645,7 @@ func (s *ActionState) executePetStateMachiine() {
 				game.UsePetSkill(s.hWnd, x, y, offset)
 				if s.didPetMissSkill() || s.didOnRideMissSkill() {
 					s.logP("missed the skill button or is out of mana")
-				} else if s.attackTarget(target, s.isPetActionSuccessful) {
+				} else if s.tryEnemyTarget(target, s.isPetActionSuccessful) {
 					s.logP("used a T-shaped skill")
 					s.setSuccessState(role.Pet)
 				} else {
@@ -665,7 +669,7 @@ func (s *ActionState) executePetStateMachiine() {
 				game.UsePetSkill(s.hWnd, x, y, offset)
 				if s.didPetMissSkill() || s.didOnRideMissSkill() {
 					s.logP("missed the skill button or is out of mana")
-				} else if s.attack(s.isPetActionSuccessful) {
+				} else if s.tryEnemyTargets(s.isPetActionSuccessful) {
 					s.logP("used a skill")
 					s.setSuccessState(role.Pet)
 				} else {
@@ -854,10 +858,10 @@ func (s *ActionState) enableBattleCommandAttack() {
 	}
 }
 
-func (s *ActionState) attack(stateChecker func() bool) bool {
+func (s *ActionState) tryEnemyTargets(stateChecker func() bool) bool {
 	var targets []game.CheckTarget
 	if len(s.CustomEnemies) != 0 {
-		targets = s.enemies
+		targets = customEnemyTargets(s.CustomEnemies, s.enemies)
 	} else {
 		targets = make([]game.CheckTarget, len(s.enemies))
 		copy(targets, s.enemies)
@@ -865,17 +869,15 @@ func (s *ActionState) attack(stateChecker func() bool) bool {
 		r.Shuffle(len(targets), func(i, j int) { targets[i], targets[j] = targets[j], targets[i] })
 	}
 
-	for _, target := range targets {
-		internal.LeftClick(s.hWnd, target.X, target.Y)
-		time.Sleep(DURATION_BATTLE_ACTION_ATTACK)
-		if stateChecker() {
+	for i := range targets {
+		if s.tryEnemyTarget(&targets[i], stateChecker) {
 			return true
 		}
 	}
 	return false
 }
 
-func (s *ActionState) attackTarget(target *game.CheckTarget, stateChecker func() bool) bool {
+func (s *ActionState) tryEnemyTarget(target *game.CheckTarget, stateChecker func() bool) bool {
 	internal.LeftClick(s.hWnd, target.X, target.Y)
 	time.Sleep(DURATION_BATTLE_ACTION_ATTACK)
 	return stateChecker()
@@ -1096,10 +1098,10 @@ func (s *ActionState) GetPetActions() []PetAction {
 	return s.PetActions
 }
 
-func (s *ActionState) detectEnemies() {
-
+func (s *ActionState) detectEnemies() bool {
+	s.enemies = nil
 	if !game.IsBattleScene(s.hWnd) || !s.isEnabled() {
-		return
+		return false
 	}
 
 	if s.isBattleCommandStuck() {
@@ -1107,13 +1109,15 @@ func (s *ActionState) detectEnemies() {
 	}
 	game.CloseAllWindows(s.hWnd)
 
-	if len(s.CustomEnemies) != 0 {
-		s.enemies = s.getEnemies(s.CustomEnemies)
-	} else {
-		s.enemies = s.getEnemies(AllEnemies)
+	living, err := game.ReadLivingBattleEnemySlots(s.hWnd)
+	if err != nil {
+		log.Printf("# Handle %v cannot detect enemies: %v", s.hWnd, err)
+		return false
 	}
 
-	log.Printf("# Handle %s detected %d enemies\n", fmt.Sprint(s.hWnd), len(s.enemies))
+	s.enemies = livingEnemyTargets(living)
+	log.Printf("# Handle %v detected %d enemies", s.hWnd, len(s.enemies))
+	return true
 }
 
 func (s *ActionState) endCharacterHanging() {

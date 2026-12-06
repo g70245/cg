@@ -64,6 +64,55 @@ func TestReadBattleAllies(t *testing.T) {
 	}
 }
 
+func TestReadLivingBattleEnemySlots(t *testing.T) {
+	const tableAddress = MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*uint32MemorySize
+	const firstActor = 0x03000000
+	const secondActor = 0x03100000
+	const lastActor = 0x03200000
+
+	table := make([]byte, BATTLE_ENEMY_SLOT_COUNT*uint32MemorySize)
+	binary.LittleEndian.PutUint32(table[0:], firstActor)
+	binary.LittleEndian.PutUint32(table[2*uint32MemorySize:], secondActor)
+	binary.LittleEndian.PutUint32(table[9*uint32MemorySize:], lastActor)
+
+	liveHP := make([]byte, xorValueSize)
+	encodeTestXORValue(liveHP, 117, 0x1234)
+	zeroHP := make([]byte, xorValueSize)
+	encodeTestXORValue(zeroHP, 0, 0x2345)
+	memory := map[uint32][]byte{
+		tableAddress:                      table,
+		firstActor + battleActorHPOffset:  liveHP,
+		secondActor + battleActorHPOffset: zeroHP,
+		lastActor + battleActorHPOffset:   liveHP,
+	}
+	read := func(address uint32, _ uint) ([]byte, error) {
+		data, ok := memory[address]
+		if !ok {
+			return nil, errors.New("address unavailable")
+		}
+		return data, nil
+	}
+
+	got, err := readLivingBattleEnemySlots(read)
+	want := [BATTLE_ENEMY_SLOT_COUNT]bool{0: true, 9: true}
+	if err != nil || got != want {
+		t.Fatalf("readLivingBattleEnemySlots() = %v, %v, want %v, nil", got, err, want)
+	}
+
+	// A short read after a valid slot must discard the partial formation.
+	memory[secondActor+battleActorHPOffset] = zeroHP[:xorValueSize-1]
+	got, err = readLivingBattleEnemySlots(read)
+	if err == nil || got != ([BATTLE_ENEMY_SLOT_COUNT]bool{}) {
+		t.Fatalf("short HP read = %v, %v, want an empty formation with an error", got, err)
+	}
+
+	delete(memory, tableAddress)
+	got, err = readLivingBattleEnemySlots(read)
+	if err == nil || got != ([BATTLE_ENEMY_SLOT_COUNT]bool{}) {
+		t.Fatalf("failed table read = %v, %v, want an empty formation with an error", got, err)
+	}
+}
+
 func TestReadBattleAlliesRejectsIncompleteTable(t *testing.T) {
 	_, err := readBattleAllies(func(uint32, uint) ([]byte, error) {
 		return make([]byte, uint32MemorySize), nil
