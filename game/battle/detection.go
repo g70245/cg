@@ -176,15 +176,68 @@ func isRatioLowerThan(current, maximum uint32, ratio float32) (bool, error) {
 	return float32(current)/float32(maximum) < ratio, nil
 }
 
-func (s *ActionState) searchHealthLowerThan(ratio float32) (*game.CheckTarget, bool) {
-	internal.MoveCursorToNowhere(s.hWnd)
+func (s *ActionState) searchSingleHealTarget(ratio float32) (*game.CheckTarget, bool, error) {
+	formation, err := readHealFormation(s.hWnd)
+	if err != nil {
+		return nil, false, err
+	}
 
-	for i := range allPlayers {
-		if s.isHealthLowerThan(ratio, &allPlayers[i]) {
-			return &allPlayers[i], true
+	index, ok := findSingleHealTarget(formation, ratio)
+	if !ok {
+		return nil, false, nil
+	}
+	return &allPlayers[index], true, nil
+}
+
+func findSingleHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, ratio float32) (int, bool) {
+	const criticalHPPercent = 25
+	lowest := -1
+	lowestCritical := -1
+	lowestCriticalCharacter := -1
+	criticalRoleUnknown := false
+
+	for index, ally := range formation {
+		if ally.CurrentHP == 0 || ally.MaximumHP == 0 {
+			continue
+		}
+		belowThreshold, _ := isRatioLowerThan(ally.CurrentHP, ally.MaximumHP, ratio)
+		if !belowThreshold {
+			continue
+		}
+
+		lowest = lowerHPSlot(formation[:], lowest, index)
+		if uint64(ally.CurrentHP)*100 > uint64(ally.MaximumHP)*criticalHPPercent {
+			continue
+		}
+
+		lowestCritical = lowerHPSlot(formation[:], lowestCritical, index)
+		switch ally.Role {
+		case game.BattleAllyRoleCharacter:
+			lowestCriticalCharacter = lowerHPSlot(formation[:], lowestCriticalCharacter, index)
+		case game.BattleAllyRolePet:
+		default:
+			criticalRoleUnknown = true
 		}
 	}
-	return nil, false
+
+	if lowestCritical < 0 {
+		return lowest, lowest >= 0
+	}
+	if !criticalRoleUnknown && lowestCriticalCharacter >= 0 {
+		return lowestCriticalCharacter, true
+	}
+	return lowestCritical, true
+}
+
+func lowerHPSlot(formation []game.BattleAlly, current, candidate int) int {
+	if current < 0 {
+		return candidate
+	}
+	a, b := formation[candidate], formation[current]
+	if uint64(a.CurrentHP)*uint64(b.MaximumHP) < uint64(b.CurrentHP)*uint64(a.MaximumHP) {
+		return candidate
+	}
+	return current
 }
 
 func (s *ActionState) countHealthLowerThan(ratio float32) (count int) {
@@ -199,19 +252,26 @@ func (s *ActionState) countHealthLowerThan(ratio float32) (count int) {
 	return
 }
 
-func (s *ActionState) searchTShapedHealTarget(ratio float32) (*game.CheckTarget, bool, error) {
-	allies, err := game.ReadBattleAllies(s.hWnd)
+func readHealFormation(hWnd win.HWND) ([game.BattleAllySlotCount]game.BattleAlly, error) {
+	var formation [game.BattleAllySlotCount]game.BattleAlly
+	allies, err := game.ReadBattleAllies(hWnd)
 	if err != nil {
-		return nil, false, err
+		return formation, err
 	}
 
 	// The actor table starts each row at its center. Click positions run left to right.
 	slots := [...]int{4, 2, 0, 1, 3, 9, 7, 5, 6, 8}
-	var formation [game.BattleAllySlotCount]game.BattleAlly
 	for index, slot := range slots {
 		formation[index] = allies[slot]
 	}
+	return formation, nil
+}
 
+func (s *ActionState) searchTShapedHealTarget(ratio float32) (*game.CheckTarget, bool, error) {
+	formation, err := readHealFormation(s.hWnd)
+	if err != nil {
+		return nil, false, err
+	}
 	index, ok := findTShapedHealTarget(formation, ratio)
 	if !ok {
 		return nil, false, nil

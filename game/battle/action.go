@@ -321,7 +321,10 @@ func (s *ActionState) executeCharacterStateMachine() {
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
 			ratio, _ := strconv.ParseFloat(s.CharacterActions[s.currentCharacterActionId].Param, 32)
-			if target, ok := s.searchHealthLowerThan(float32(ratio)); ok {
+			target, found, err := s.searchSingleHealTarget(float32(ratio))
+			if err != nil {
+				s.logH(fmt.Sprintf("cannot read single heal targets: %v", err))
+			} else if found {
 				game.OpenWindow(s.hWnd, game.KEY_INVENTORY)
 				if px, py, isPivotFound := s.getInventoryPos(); isPivotFound {
 					if x, y, ok := game.GetItemPos(s.hWnd, px, py, items.COLOR_ITEM_POTION, 3); ok {
@@ -438,7 +441,10 @@ func (s *ActionState) executeCharacterStateMachine() {
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
 			ratio, _ := strconv.ParseFloat(s.CharacterActions[s.currentCharacterActionId].Param, 32)
-			if target, ok := s.searchHealthLowerThan(float32(ratio)); ok {
+			target, found, err := s.searchSingleHealTarget(float32(ratio))
+			if err != nil {
+				s.logH(fmt.Sprintf("cannot read single heal targets: %v", err))
+			} else if found {
 				game.OpenWindow(s.hWnd, game.KEY_SKILL)
 				if x, y, ok := s.getSkillWindowPos(); ok {
 					offset := int(s.CharacterActions[s.currentCharacterActionId].Offset)
@@ -701,7 +707,10 @@ func (s *ActionState) executePetStateMachiine() {
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
 			ratio, _ := strconv.ParseFloat(s.PetActions[s.currentPetActionId].Param, 32)
-			if target, ok := s.searchHealthLowerThan(float32(ratio)); ok {
+			target, found, err := s.searchSingleHealTarget(float32(ratio))
+			if err != nil {
+				s.logP(fmt.Sprintf("cannot read single heal targets: %v", err))
+			} else if found {
 				s.openPetSkillWindow()
 				if x, y, ok := s.getSkillWindowPos(); ok {
 					offset := int(s.PetActions[s.currentPetActionId].Offset)

@@ -23,6 +23,48 @@ func TestGetSkillWindowPosFromCapture(t *testing.T) {
 	}
 }
 
+func TestFindSingleHealTarget(t *testing.T) {
+	const character = game.BattleAllyRoleCharacter
+	const pet = game.BattleAllyRolePet
+	const unknown = game.BattleAllyRoleUnknown
+	atPercent := func(hp uint32, role game.BattleAllyRole) game.BattleAlly {
+		return game.BattleAlly{CurrentHP: hp, MaximumHP: 100, Role: role}
+	}
+
+	tests := []struct {
+		name      string
+		threshold float32
+		allies    []game.BattleAlly
+		want      int
+	}{
+		{"critical pet wins over noncritical character", 0.5, []game.BattleAlly{atPercent(45, character), atPercent(10, pet)}, 1},
+		{"critical character wins over lower critical pet", 0.5, []game.BattleAlly{atPercent(24, character), atPercent(1, pet)}, 0},
+		{"25 percent is critical", 0.5, []game.BattleAlly{atPercent(25, character), atPercent(10, pet)}, 0},
+		{"selects lowest critical character", 0.5, []game.BattleAlly{atPercent(24, character), atPercent(1, pet), atPercent(18, character)}, 2},
+		{"selects lowest critical pet when there is no critical character", 0.5, []game.BattleAlly{atPercent(40, character), atPercent(15, pet), atPercent(9, pet)}, 2},
+		{"noncritical group ignores role", 0.5, []game.BattleAlly{atPercent(35, character), atPercent(30, pet)}, 1},
+		{"below-25 threshold excludes a higher critical character", 0.2, []game.BattleAlly{atPercent(22, character), atPercent(18, pet)}, 1},
+		{"below-25 threshold still prioritizes critical characters", 0.2, []game.BattleAlly{atPercent(18, character), atPercent(10, pet)}, 0},
+		{"25 percent is excluded at a 25 percent heal threshold", 0.25, []game.BattleAlly{atPercent(25, character), atPercent(30, pet)}, -1},
+		{"exact heal threshold is excluded", 0.5, []game.BattleAlly{atPercent(50, character)}, -1},
+		{"dead and unreadable allies are excluded", 0.5, []game.BattleAlly{atPercent(0, character), {CurrentHP: 1}, {}, atPercent(40, pet)}, 3},
+		{"unknown critical role falls back to the lowest critical HP", 0.5, []game.BattleAlly{atPercent(24, character), atPercent(10, unknown), atPercent(4, pet)}, 2},
+		{"unknown noncritical role does not change critical priority", 0.5, []game.BattleAlly{atPercent(35, unknown), atPercent(18, character), atPercent(4, pet)}, 1},
+		{"noncritical ties keep position order", 0.5, []game.BattleAlly{atPercent(40, pet), {CurrentHP: 80, MaximumHP: 200, Role: character}}, 0},
+		{"orders by percentage rather than raw HP", 0.5, []game.BattleAlly{atPercent(40, character), {CurrentHP: 70, MaximumHP: 200, Role: pet}}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var formation [game.BattleAllySlotCount]game.BattleAlly
+			copy(formation[:], tt.allies)
+			got, found := findSingleHealTarget(formation, tt.threshold)
+			if got != tt.want || found != (tt.want >= 0) {
+				t.Fatalf("findSingleHealTarget() = (%d, %t), want (%d, %t)", got, found, tt.want, tt.want >= 0)
+			}
+		})
+	}
+}
+
 func TestFindTShapedHealTarget(t *testing.T) {
 	healthyCharacter := game.BattleAlly{CurrentHP: 90, MaximumHP: 100, Role: game.BattleAllyRoleCharacter}
 	lowCharacter := game.BattleAlly{CurrentHP: 20, MaximumHP: 100, Role: game.BattleAllyRoleCharacter}
