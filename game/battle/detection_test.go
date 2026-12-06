@@ -23,6 +23,61 @@ func TestGetSkillWindowPosFromCapture(t *testing.T) {
 	}
 }
 
+func TestFindTShapedHealTarget(t *testing.T) {
+	healthyCharacter := game.BattleAlly{CurrentHP: 90, MaximumHP: 100, Role: game.BattleAllyRoleCharacter}
+	lowCharacter := game.BattleAlly{CurrentHP: 20, MaximumHP: 100, Role: game.BattleAllyRoleCharacter}
+	healthyPet := game.BattleAlly{CurrentHP: 90, MaximumHP: 100, Role: game.BattleAllyRolePet}
+	lowPet := game.BattleAlly{CurrentHP: 20, MaximumHP: 100, Role: game.BattleAllyRolePet}
+	unknown := game.BattleAlly{CurrentHP: 90, MaximumHP: 100}
+	tests := []struct {
+		name  string
+		slots map[int]game.BattleAlly
+		want  int
+	}{
+		{"back left edge with two low pets", map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: lowPet}, 0},
+		{"back right edge with two low pets", map[int]game.BattleAlly{4: healthyCharacter, 3: lowPet, 9: lowPet}, 4},
+		{"front left edge with two low pets", map[int]game.BattleAlly{5: healthyCharacter, 6: lowPet, 0: lowPet}, 5},
+		{"front right edge with two low pets", map[int]game.BattleAlly{9: healthyCharacter, 8: lowPet, 4: lowPet}, 9},
+		{"low pets on both sides of a healthy center", map[int]game.BattleAlly{1: lowPet, 2: healthyCharacter, 3: lowPet}, 2},
+		{"low allies on opposite edges", map[int]game.BattleAlly{0: lowPet, 2: healthyCharacter, 4: lowCharacter}, -1},
+		{"empty center cannot join adjacent low allies", map[int]game.BattleAlly{1: lowPet, 3: lowCharacter}, -1},
+		{"dead ally does not meet the threshold", map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: {MaximumHP: 100}}, -1},
+		{"HP at the threshold does not count", map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: {CurrentHP: 50, MaximumHP: 100}}, -1},
+		{
+			"more characters win over more members",
+			map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: lowCharacter, 2: healthyPet, 3: lowPet, 4: lowPet, 8: healthyCharacter},
+			0,
+		},
+		{
+			"equal character counts favor more members",
+			map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: lowPet, 2: healthyPet, 3: lowPet, 4: lowPet, 8: healthyCharacter},
+			3,
+		},
+		{
+			"unknown role falls back to total coverage",
+			map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: lowCharacter, 2: healthyPet, 3: lowPet, 4: lowPet, 8: unknown},
+			3,
+		},
+		{
+			"ties retain existing position order",
+			map[int]game.BattleAlly{0: healthyCharacter, 1: lowPet, 5: lowPet, 3: lowPet, 4: healthyCharacter, 9: lowPet},
+			0,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var formation [game.BattleAllySlotCount]game.BattleAlly
+			for index, ally := range tt.slots {
+				formation[index] = ally
+			}
+			got, found := findTShapedHealTarget(formation, 0.5)
+			if got != tt.want || found != (tt.want >= 0) {
+				t.Fatalf("findTShapedHealTarget() = (%d, %t), want (%d, %t)", got, found, tt.want, tt.want >= 0)
+			}
+		})
+	}
+}
+
 func TestIsRatioLowerThan(t *testing.T) {
 	tests := []struct {
 		name      string

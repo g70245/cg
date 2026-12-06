@@ -464,7 +464,10 @@ func (s *ActionState) executeCharacterStateMachine() {
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
 			ratio, _ := strconv.ParseFloat(s.CharacterActions[s.currentCharacterActionId].Param, 32)
-			if target, ok := s.searchWeightedTShapedHealthLowerThan(float32(ratio)); ok {
+			target, found, err := s.searchTShapedHealTarget(float32(ratio))
+			if err != nil {
+				s.logH(fmt.Sprintf("cannot read T-shaped heal targets: %v", err))
+			} else if found {
 				game.OpenWindow(s.hWnd, game.KEY_SKILL)
 				if x, y, ok := s.getSkillWindowPos(); ok {
 					offset := int(s.CharacterActions[s.currentCharacterActionId].Offset)

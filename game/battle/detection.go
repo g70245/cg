@@ -199,43 +199,88 @@ func (s *ActionState) countHealthLowerThan(ratio float32) (count int) {
 	return
 }
 
-func (s *ActionState) searchWeightedTShapedHealthLowerThan(ratio float32) (*game.CheckTarget, bool) {
-	internal.MoveCursorToNowhere(s.hWnd)
+func (s *ActionState) searchTShapedHealTarget(ratio float32) (*game.CheckTarget, bool, error) {
+	allies, err := game.ReadBattleAllies(s.hWnd)
+	if err != nil {
+		return nil, false, err
+	}
 
-	detectedTargets := make([][]int, 2)
-	for i := range detectedTargets {
-		detectedTargets[i] = make([]int, 5)
+	// The actor table starts each row at its center. Click positions run left to right.
+	slots := [...]int{4, 2, 0, 1, 3, 9, 7, 5, 6, 8}
+	var formation [game.BattleAllySlotCount]game.BattleAlly
+	for index, slot := range slots {
+		formation[index] = allies[slot]
 	}
-	counter := 0
-	for i := range allPlayers {
-		if s.isHealthLowerThan(ratio, &allPlayers[i]) {
-			counter++
-			weight := 1 + (i/5 ^ 1)
-			detectedTargets[i/5][i%5] += weight
-			detectedTargets[i/5^1][i%5] += weight
-			if i%5 > 0 {
-				detectedTargets[i/5][i%5-1] += weight
-			}
-			if i%5 < 4 {
-				detectedTargets[i/5][i%5+1] += weight
-			}
+
+	index, ok := findTShapedHealTarget(formation, ratio)
+	if !ok {
+		return nil, false, nil
+	}
+	return &allPlayers[index], true, nil
+}
+
+func findTShapedHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, ratio float32) (int, bool) {
+	const columns = 5
+	var alive, low [game.BattleAllySlotCount]bool
+	rolesKnown := true
+	for index, ally := range formation {
+		if ally.CurrentHP == 0 || ally.MaximumHP == 0 {
+			continue
+		}
+		alive[index] = true
+		low[index] = float32(ally.CurrentHP)/float32(ally.MaximumHP) < ratio
+		if ally.Role == game.BattleAllyRoleUnknown {
+			rolesKnown = false
 		}
 	}
-	if counter >= 2 {
-		max := 0
-		maxId := 0
-		for i := len(allPlayers) - 1; i >= 0; i-- {
-			if max <= detectedTargets[i/5][i%5] && s.doesPlayerExist(allPlayers[i]) {
-				max = detectedTargets[i/5][i%5]
-				maxId = i
-			}
+
+	type coverage struct {
+		low        int
+		characters int
+		members    int
+	}
+	bestIndex := -1
+	var best coverage
+	for center := range formation {
+		if !alive[center] {
+			continue
 		}
 
-		if max >= 2+maxId/5 {
-			return &allPlayers[maxId], true
+		row, column := center/columns, center%columns
+		covered := [4]int{center, (1-row)*columns + column}
+		count := 2
+		if column > 0 {
+			covered[count] = center - 1
+			count++
+		}
+		if column+1 < columns {
+			covered[count] = center + 1
+			count++
+		}
+
+		var current coverage
+		for _, index := range covered[:count] {
+			if !alive[index] {
+				continue
+			}
+			current.members++
+			if low[index] {
+				current.low++
+			}
+			if rolesKnown && formation[index].Role == game.BattleAllyRoleCharacter {
+				current.characters++
+			}
+		}
+		if current.low < 2 {
+			continue
+		}
+		if bestIndex == -1 || current.characters > best.characters ||
+			(current.characters == best.characters && current.members > best.members) {
+			bestIndex = center
+			best = current
 		}
 	}
-	return nil, false
+	return bestIndex, bestIndex >= 0
 }
 
 func findBestTShapedEnemyTarget(enemies []game.CheckTarget, randomIndex func(int) int) (*game.CheckTarget, bool) {
@@ -309,10 +354,6 @@ func getSelfTargetFromCapture(capture *image.RGBA, characterFirst bool) (*game.C
 		}
 	}
 	return nil, false
-}
-
-func (s *ActionState) doesPlayerExist(target game.CheckTarget) bool {
-	return internal.GetColor(s.hWnd, target.X, target.Y) == COLOR_BATTLE_BLOOD_UPPER
 }
 
 func isInventoryFullForActivity(hWnd win.HWND) bool {
