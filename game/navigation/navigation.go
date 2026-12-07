@@ -50,13 +50,14 @@ type Point struct {
 }
 
 type MapData struct {
-	Width    int
-	Height   int
-	Known    []bool
-	Walkable []bool
-	Monsters []bool
-	Objects  []uint16
-	Stairs   []Stair
+	Width            int
+	Height           int
+	MazeHeaderSecond uint32 // Little-endian word at offset 0x08.
+	Known            []bool
+	Walkable         []bool
+	Monsters         []bool
+	Objects          []uint16
+	Stairs           []Stair
 }
 
 func (data MapData) IsKnown(point Point) bool {
@@ -113,12 +114,13 @@ func parseMap(reader io.Reader, graphics *graphicInfoIndex) (MapData, error) {
 	objectOffset := int64(mapHeaderSize) + sectionSize
 	transitionOffset := objectOffset + sectionSize
 	result := MapData{
-		Width:    int(width),
-		Height:   int(height),
-		Known:    make([]bool, int(cellCount)),
-		Walkable: make([]bool, int(cellCount)),
-		Monsters: make([]bool, int(cellCount)),
-		Objects:  make([]uint16, int(cellCount)),
+		Width:            int(width),
+		Height:           int(height),
+		MazeHeaderSecond: binary.LittleEndian.Uint32(data[8:12]),
+		Known:            make([]bool, int(cellCount)),
+		Walkable:         make([]bool, int(cellCount)),
+		Monsters:         make([]bool, int(cellCount)),
+		Objects:          make([]uint16, int(cellCount)),
 	}
 	stairs := make([]Stair, 0)
 	for index := int64(0); index < cellCount; index++ {
@@ -218,7 +220,12 @@ func direction(deltaEast, deltaSouth int64) string {
 
 	angle := math.Atan2(float64(deltaSouth), float64(deltaEast)) * 180 / math.Pi
 	sector := int(math.Floor((angle+22.5+360)/45)) % 8
-	return [...]string{"➡", "↘", "⬇", "↙", "⬅", "↖", "⬆", "↗"}[sector]
+	return [...]string{"→", "↘", "↓", "↙", "←", "↖", "↑", "↗"}[sector]
+}
+
+// DirectionBetween gives the same compass direction used for stair routes.
+func DirectionBetween(from, to Point) string {
+	return direction(int64(to.East)-int64(from.East), int64(to.South)-int64(from.South))
 }
 
 type PathResolver struct {

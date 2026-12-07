@@ -69,6 +69,36 @@ State value `2` does not by itself distinguish ordinary battle use from riding. 
 
 The application implements this layout in `game/pet_status.go`. It reads the state byte first and decodes all four HP/MP blocks in one 64-byte operation only for state `2`. Group Pet HP and Pet MP monitoring repeat that local-slot scan for every game window in the external application group, so they do not depend on access to teammates through one process.
 
+## Normal-scene NPCs
+
+The supported client's current scene unit table begins at `module + 0x1991F8`.
+The 32-bit unit count at `module + 0x1E6470` is bounded by the client's
+1,000-entry table. Each entry is `0x13C` bytes.
+
+| Entry offset | Field |
+| --- | --- |
+| `+0x00` | 16-bit validity, with `2` denoting an active entry |
+| `+0x02` | 16-bit unit type |
+| `+0x08` | 32-bit model ID |
+| `+0x10`, `+0x14` | East grid coordinate as the XOR of two 32-bit words |
+| `+0x20`, `+0x24` | South grid coordinate as the XOR of two 32-bit words |
+| `+0x54` | Big5 name, at most 32 bytes |
+| `+0x114` | 32-bit unit flags |
+| `+0x11C` | 32-bit scene object pointer |
+
+NPC navigation requires active type-`1` entries with flag `0x1000`, a
+nonzero model ID, and a nonempty name. A stair can share type `1` and
+the flag, with a zero model ID and blank name in the observed sample.
+Slots can retain names and coordinates from earlier maps after becoming
+inactive. The NPC reader also requires the entry's pointer to be present
+in the current scene list.
+
+The 32-bit tail and head sentinel pointers are at `module + 0x18B2A8`
+and `module + 0x18B2AC`, respectively. Each node starts with the previous
+and next pointers. The reader checks the links and rechecks the endpoints
+and unit count before publishing a snapshot. Two different maze floors
+provided matching unit and scene coordinates for 福絡肯 and 那魯.
+
 ## Battle actor slots and attached layers
 
 The battle scene maintains 20 logical actor slots in a stable pointer table:

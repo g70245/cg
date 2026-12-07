@@ -52,20 +52,38 @@ func ReadMemoryAtAddress(hWnd win.HWND, address uint32, size uint) ([]byte, erro
 	return readMemoryAtAddressWith(newAddressMemoryOperations(), hWnd, address, size)
 }
 
-func readMemoryAtAddressWith(operations addressMemoryOperations, hWnd win.HWND, address uint32, size uint) (data []byte, err error) {
+func readMemoryAtAddressWith(operations addressMemoryOperations, hWnd win.HWND, address uint32, size uint) ([]byte, error) {
 	if size == 0 {
 		return nil, fmt.Errorf("read memory: size must be greater than zero")
 	}
+	var data []byte
+	err := withMemoryReader(operations, hWnd, func(read MemoryReader) error {
+		var readErr error
+		data, readErr = read(address, size)
+		return readErr
+	})
+	return data, err
+}
 
+// MemoryReader reads exactly size bytes at an address in a process.
+type MemoryReader func(address uint32, size uint) ([]byte, error)
+
+// WithMemoryReader shares a read-only process handle for one snapshot.
+// The reader is valid only until visit returns.
+func WithMemoryReader(hWnd win.HWND, visit func(MemoryReader) error) error {
+	return withMemoryReader(newAddressMemoryOperations(), hWnd, visit)
+}
+
+func withMemoryReader(operations addressMemoryOperations, hWnd win.HWND, visit func(MemoryReader) error) (err error) {
 	var processID uint32
 	operations.getWindowThreadProcessID(hWnd, &processID)
 	if processID == 0 {
-		return nil, fmt.Errorf("read memory: resolve process ID")
+		return fmt.Errorf("read memory: resolve process ID")
 	}
 
 	process, err := operations.openProcess(windows.PROCESS_QUERY_INFORMATION|windows.PROCESS_VM_READ, false, processID)
 	if err != nil {
-		return nil, fmt.Errorf("read memory: open process: %w", err)
+		return fmt.Errorf("read memory: open process: %w", err)
 	}
 	defer func() {
 		if closeErr := operations.closeHandle(process); closeErr != nil {
@@ -73,16 +91,20 @@ func readMemoryAtAddressWith(operations addressMemoryOperations, hWnd win.HWND, 
 		}
 	}()
 
-	data = make([]byte, size)
-	var bytesRead uintptr
-	if err := operations.readProcessMemory(process, uintptr(address), &data[0], uintptr(size), &bytesRead); err != nil {
-		return nil, fmt.Errorf("read memory: read process memory: %w", err)
-	}
-	if bytesRead != uintptr(size) {
-		return nil, fmt.Errorf("read memory: read %d bytes, want %d", bytesRead, size)
-	}
-
-	return data, nil
+	return visit(func(address uint32, size uint) ([]byte, error) {
+		if size == 0 {
+			return nil, fmt.Errorf("read memory: size must be greater than zero")
+		}
+		data := make([]byte, size)
+		var bytesRead uintptr
+		if err := operations.readProcessMemory(process, uintptr(address), &data[0], uintptr(size), &bytesRead); err != nil {
+			return nil, fmt.Errorf("read memory: read process memory: %w", err)
+		}
+		if bytesRead != uintptr(size) {
+			return nil, fmt.Errorf("read memory: read %d bytes, want %d", bytesRead, size)
+		}
+		return data, nil
+	})
 }
 
 func ReadMemoryString(hWnd win.HWND, lpBaseAddress uint32, size uint) string {

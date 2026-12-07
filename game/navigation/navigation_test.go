@@ -19,9 +19,15 @@ func TestParseMap(t *testing.T) {
 		5: 999,
 	})
 
+	binary.LittleEndian.PutUint32(data[4:8], 104)
+	binary.LittleEndian.PutUint32(data[8:12], 2185)
+
 	got, err := ParseMap(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("ParseMap() error = %v", err)
+	}
+	if got.MazeHeaderSecond != 2185 {
+		t.Fatalf("ParseMap() second maze header word = %d, want 2185", got.MazeHeaderSecond)
 	}
 	want := []Stair{
 		{East: 0, South: 0, Type: StairUp},
@@ -75,8 +81,8 @@ func TestBuildRoutesSortsByDistanceAndCoordinates(t *testing.T) {
 	got := BuildRoutes(stairs, 0, 0)
 	want := []Route{
 		{Stair: stairs[3], Direction: "Here", DistanceSquared: 0},
-		{Stair: stairs[2], Direction: "⬇", DistanceSquared: 1},
-		{Stair: stairs[1], Direction: "➡", DistanceSquared: 1},
+		{Stair: stairs[2], Direction: "↓", DistanceSquared: 1},
+		{Stair: stairs[1], Direction: "→", DistanceSquared: 1},
 		{Stair: stairs[0], Direction: "↘", DistanceSquared: 50},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -89,13 +95,13 @@ func TestDirectionCoversAllSectors(t *testing.T) {
 		east, south int64
 		want        string
 	}{
-		{east: 0, south: 1, want: "⬇"},
+		{east: 0, south: 1, want: "↓"},
 		{east: 1, south: 1, want: "↘"},
-		{east: 1, south: 0, want: "➡"},
+		{east: 1, south: 0, want: "→"},
 		{east: 1, south: -1, want: "↗"},
-		{east: 0, south: -1, want: "⬆"},
+		{east: 0, south: -1, want: "↑"},
 		{east: -1, south: -1, want: "↖"},
-		{east: -1, south: 0, want: "⬅"},
+		{east: -1, south: 0, want: "←"},
 		{east: -1, south: 1, want: "↙"},
 		{want: "Here"},
 	}

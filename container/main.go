@@ -37,6 +37,7 @@ type robot struct {
 
 func App(title, gameDir string, width, height float32) {
 	cg := app.New()
+	setNavigationTheme(cg)
 	window = cg.NewWindow(title)
 	window.Resize(fyne.NewSize(width, height))
 

@@ -145,14 +145,12 @@ func (w *Worker) Work() bool {
 				case game.NORMAL_SCENE:
 					mode := w.MovementMode()
 					if w.vitalsMonitor.IsBlocked() {
-						w.pause(&actionState)
 						break
 					}
 					isVitalsLow, err := w.vitalsMonitor.Check()
 					if err != nil {
 						w.vitalsMonitor.Block()
 						log.Printf("Handle %d vitals monitoring failed: %v\n", w.hWnd, err)
-						w.pause(&actionState)
 						break
 					}
 					if isVitalsLow {
@@ -160,7 +158,6 @@ func (w *Worker) Work() bool {
 							log.Printf("Handle %d HP or MP is below the monitoring ratio\n", w.hWnd)
 							utils.Beeper.Play()
 						}
-						w.pause(&actionState)
 						break
 					}
 					if mode == movement.None {
@@ -177,7 +174,6 @@ func (w *Worker) Work() bool {
 						w.sharedWaitGroup.Wait()
 					}
 					if w.vitalsMonitor.IsBlocked() {
-						w.pause(&actionState)
 						break
 					}
 					movementState.Move()

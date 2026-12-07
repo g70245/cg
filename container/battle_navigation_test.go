@@ -11,8 +11,188 @@ import (
 
 	"fyne.io/fyne/v2"
 	fynetest "fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 	"github.com/g70245/win"
 )
+
+func TestNavigationListsNPCsAfterRoutesAndRemembersFloors(t *testing.T) {
+	testApp := fynetest.NewApp()
+	defer testApp.Quit()
+
+	const handle = win.HWND(123)
+	const second = win.HWND(456)
+	view := newBattleNavigationView(
+		game.Games{"selected": handle, "second": second},
+		game.Games{"Alpha": handle, "Beta": second},
+		func() string { return "" }, nil,
+	)
+	defer view.close()
+	view.selectAlias("Alpha")
+
+	snapshot := navigationSnapshot{
+		east: 34, south: 16,
+		routes: []navigation.Route{{Stair: navigation.Stair{East: 33, South: 16, Type: navigation.StairUp}, Direction: "←"}},
+		npcFloor: navigationNPCFloor{
+			path:         "map/1/4/1029.dat",
+			headerSecond: 1776,
+		},
+		npcs: []game.SceneNPC{
+			{Name: "福絡肯", East: 34, South: 20},
+			{Name: "那魯", East: 34, South: 15},
+		},
+	}
+	view.readSnapshot = func(win.HWND) (navigationSnapshot, error) { return snapshot, nil }
+	cancel := make(chan struct{})
+	if !view.update(cancel) {
+		t.Fatal("navigation update stopped")
+	}
+	want := []string{"← (33, 16)  Up", "↑ (34, 15)  NPC 那魯", "↓ (34, 20)  NPC 福絡肯"}
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("list rows = %v, want %v", got, want)
+	}
+	row := view.routeList.CreateItem().(*widget.RichText)
+	if len(row.Segments) != 1 {
+		t.Fatalf("navigation row has %d segments, want one", len(row.Segments))
+	}
+	segment := row.Segments[0].(*widget.TextSegment)
+	view.routeList.UpdateItem(0, row)
+	if segment.Text != want[0] || !segment.Style.TextStyle.Symbol || segment.Style.TextStyle.Monospace || segment.Style.ColorName != navigationStairTextColor {
+		t.Fatalf("whole stair row has unexpected text or style: %+v", segment)
+	}
+	view.routeList.UpdateItem(1, row)
+	if segment.Text != want[1] || !segment.Style.TextStyle.Monospace || segment.Style.TextStyle.Symbol || segment.Style.ColorName != navigationNPCTextColor {
+		t.Fatalf("recycled NPC row has unexpected text or style: %+v", segment)
+	}
+
+	snapshot.routes = nil
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want[1:]) {
+		t.Fatalf("NPC-only rows = %v, want %v", got, want[1:])
+	}
+	snapshot.npcs = nil
+	snapshot.south = 23
+	view.update(cancel)
+	rememberedNPCs := []string{"↑ (34, 20)  NPC 福絡肯", "↑ (34, 15)  NPC 那魯"}
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedNPCs) {
+		t.Fatalf("same-floor remembered NPC rows = %v, want %v", got, rememberedNPCs)
+	}
+	snapshot.npcs = []game.SceneNPC{{Name: "福絡肯", East: 34, South: 20}}
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedNPCs) {
+		t.Fatalf("reobserved NPC rows = %v, want %v", got, rememberedNPCs)
+	}
+	// In battle the floor and stair data are still available, but no NPC scan runs.
+	snapshot.npcs = nil
+	snapshot.routes = []navigation.Route{{Stair: navigation.Stair{East: 33, South: 16, Type: navigation.StairUp}, Direction: "←"}}
+	view.update(cancel)
+	rememberedRows := append([]string{want[0]}, rememberedNPCs...)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedRows) {
+		t.Fatalf("battle displayed %v, want stairs and remembered NPCs %v", got, rememberedRows)
+	}
+
+	snapshot.npcReadFailed = true
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedRows) {
+		t.Fatalf("NPC read failure affected stair or remembered NPC rows: %v, want %v", got, rememberedRows)
+	}
+	if status, _ := view.status.Get(); status != "NPC data unavailable." {
+		t.Fatalf("NPC read failure status = %q", status)
+	}
+
+	snapshot.npcReadFailed = false
+	firstFloor := snapshot.npcFloor
+	snapshot.npcFloor.path = "map/1/4/1030.dat"
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want[:1]) {
+		t.Fatalf("another floor displayed NPC rows %v", got)
+	}
+	snapshot.npcs = []game.SceneNPC{{Name: "另一樓", East: 34, South: 20}}
+	view.update(cancel)
+	secondFloor := snapshot.npcFloor
+	snapshot.npcs = nil
+
+	inMaze := snapshot
+	snapshot = navigationSnapshot{}
+	view.update(cancel)
+	if got := view.routeSnapshot(); len(got) != 0 {
+		t.Fatalf("outside the maze displayed NPC rows %v", got)
+	}
+	snapshot = inMaze
+	snapshot.npcFloor = firstFloor
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedRows) {
+		t.Fatalf("returning to first floor displayed %v, want %v", got, rememberedRows)
+	}
+
+	view.readSnapshot = func(win.HWND) (navigationSnapshot, error) {
+		return navigationSnapshot{}, navigation.ErrMapUpdating
+	}
+	view.update(cancel)
+	if got := view.routeSnapshot(); len(got) != 0 {
+		t.Fatalf("map read failure displayed NPC rows %v", got)
+	}
+	view.readSnapshot = func(win.HWND) (navigationSnapshot, error) { return snapshot, nil }
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedRows) {
+		t.Fatalf("recovered map displayed %v, want %v", got, rememberedRows)
+	}
+
+	view.selectAlias("Beta")
+	snapshot.npcFloor.path = "map/1/5/1029.dat"
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want[:1]) {
+		t.Fatalf("same filename on another server displayed NPC rows %v", got)
+	}
+
+	view.selectAlias("Alpha")
+	snapshot.npcFloor = firstFloor
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, rememberedRows) {
+		t.Fatalf("returning to original server displayed %v, want %v", got, rememberedRows)
+	}
+
+	snapshot.npcFloor.headerSecond = 2185
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want[:1]) {
+		t.Fatalf("replacement map displayed old NPC rows %v", got)
+	}
+	snapshot.npcFloor = firstFloor
+	view.update(cancel)
+	if got := view.routeSnapshot(); !reflect.DeepEqual(got, want[:1]) {
+		t.Fatalf("old key recovered the discarded NPC rows %v", got)
+	}
+
+	snapshot.npcFloor = secondFloor
+	view.selectAlias(navigationOffOption)
+	view.selectAlias("Alpha")
+	view.update(cancel)
+	if got, expected := view.routeSnapshot(), []string{want[0], "↑ (34, 20)  NPC 另一樓"}; !reflect.DeepEqual(got, expected) {
+		t.Fatalf("other filename after re-enabling navigation displayed %v, want %v", got, expected)
+	}
+}
+
+func TestNavigationNPCsUseThinArrows(t *testing.T) {
+	position := navigation.Point{East: 10, South: 10}
+	tests := []struct {
+		npc  game.SceneNPC
+		want string
+	}{
+		{game.SceneNPC{Name: "NPC-1", East: 10, South: 9}, "↑ (10, 9)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 11, South: 9}, "↗ (11, 9)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 11, South: 10}, "→ (11, 10)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 11, South: 11}, "↘ (11, 11)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 10, South: 11}, "↓ (10, 11)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 9, South: 11}, "↙ (9, 11)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 9, South: 10}, "← (9, 10)  NPC NPC-1"},
+		{game.SceneNPC{Name: "NPC-1", East: 9, South: 9}, "↖ (9, 9)  NPC NPC-1"},
+	}
+	for _, test := range tests {
+		got := formatNavigationNPCs(map[game.SceneNPC]struct{}{test.npc: {}}, position)
+		if !reflect.DeepEqual(got, []string{test.want}) {
+			t.Errorf("NPC at (%d, %d) displayed %v, want %q", test.npc.East, test.npc.South, got, test.want)
+		}
+	}
+}
 
 func TestHasNearbyTransitionRequiresFreshFloorSpawnData(t *testing.T) {
 	stairs := []navigation.Stair{{East: 25, South: 35, Type: navigation.StairUp}}
@@ -97,7 +277,7 @@ func TestNavigationIsOptInAndFollowsCompactLifecycle(t *testing.T) {
 	if position, _ := view.position.Get(); position != "Position: (10, 20)" {
 		t.Fatalf("position = %q", position)
 	}
-	if routes := view.routeSnapshot(); !reflect.DeepEqual(routes, []string{"↗  (12, 18) - Up"}) {
+	if routes := view.routeSnapshot(); !reflect.DeepEqual(routes, []string{"↗ (12, 18)  Up"}) {
 		t.Fatalf("routes = %v", routes)
 	}
 	if status, _ := view.status.Get(); status != "" {
@@ -253,11 +433,11 @@ func TestNavigationHidingStatusRemovesItsLayoutSpace(t *testing.T) {
 
 	view := newBattleNavigationView(game.Games{}, game.Games{}, func() string { return "" }, nil)
 	view.setExpanded(true)
-	view.setDisplay("", "Map data unavailable.", nil)
+	view.setDisplay("", "Map data unavailable.", nil, nil)
 	view.container.Resize(fyne.NewSize(320, 400))
 	withStatus := view.listFrame.Position().Y
 
-	view.setDisplay("Position: (10, 20)", "", []string{"↗  (12, 18) - Up"})
+	view.setDisplay("Position: (10, 20)", "", []string{"↗ (12, 18)  Up"}, nil)
 	withoutStatus := view.listFrame.Position().Y
 	if withoutStatus >= withStatus {
 		t.Fatalf("list Y after hiding status = %.1f, want less than %.1f", withoutStatus, withStatus)

@@ -285,6 +285,28 @@ Failure handling is minimal: Win32 return values are not checked, regex compilat
 
 The Battle-only compact view temporarily replaces the normal root content, preserves the group tabs, and reduces each group to its existing start/stop control, a full-view restore control, and an alias selector for local-map navigation. Navigation defaults to `Navigation Off` and remains collapsed to that selector in the off state. Selecting one current window alias expands a scrollable list with a minimum height that grows with manual window resizing, and starts a single updater that reads the current map code and coordinates from that process. It resolves the server from the window title, checks `map/1/<server>/<code>.dat` followed by the shared `map/<code>.dat` and `map/0/<code>.dat` locations, caches unchanged map data, and lists all detected routes by distance. Missing files report unavailable without scanning other server directories. Selecting `Navigation Off` stops the updater, collapses the panel, and restores the compact content's minimum window height; deleting the group, refreshing the application, or leaving compact view also stops the updater. Returning to compact view restarts it when the selected alias still exists. The panel uses neutral English position, direction, and route-type text and does not show the map name, raw filename, path, or compatible client identity. The full Battle view and Production view do not expose this panel.
 
+In a maze's normal scene, the same updater reads loaded NPCs for the selected
+alias and appends their directions, coordinates, and names after stairs and
+passages. NPCs are ordered by distance and can appear on a floor with no detected
+routes. While the navigation panel exists, it remembers each observed NPC
+position by resolved map path and the little-endian word at map header offset
+`0x08`. The path scopes the filename to its game folder and server. Returning
+to the same floor restores its observations. Directions and ordering use the
+player's current position. During battle, the updater continues to show
+remembered NPCs alongside stairs when it can read the current maze floor.
+A changed header word replaces the observations for that path. A different
+path keeps its own observations. Map read failures hide the list until a valid
+map is available. NPC read errors leave available stair routes and same-floor observations
+displayed while the scene is normal. The [scene memory layout](game-memory-layout.md#normal-scene-npcs)
+documents the table and classification rules. Navigation uses the installed
+Windows Microsoft JhengHei font as a pair. NPC rows use the regular weight,
+and stair rows use the bold weight for the arrow, coordinates, and type.
+Both use the same text size. The dark theme uses white stair text and
+`#A8A8A8` NPC text. Both use the theme foreground in the light theme. When the
+JhengHei pair is unavailable, NPC rows use the configured monospace font
+with Traditional Chinese support or the installed Windows Noto Sans TC.
+Stair rows can fall back to the installed Windows Calibri Bold font.
+
 Server directory assignments are centralized in `game/navigation/server.go`: 櫻之舞=1, 卡蓮=2, 獅子=3, 露比=4, 歌姬=5, 雙子座=6. These are provisional supported-client assumptions, not a verified universal protocol mapping: 1..3 originated in historical tool documentation, 4..6 in operator experience, and 6 additionally matched a live maze observation. Live title parsing has been checked for 櫻之舞 and 雙子座 (including Sandboxie wrappers); the remaining title formats and directory assignments still need live validation. The parser recognizes an exact server name in brackets with an optional Roman-numeral channel suffix. Unknown or ambiguous titles report `Server not supported.` and cannot start navigation. Connection IDs in `websetting.txt` are not map directory IDs. Path caches are scoped by Game Folder, server, and map code. Changes to a window's server or Game Folder discard its floor and entry/exit state; an active runner checks its original context before and after map reads and before movement and terminates when that context changes. An old runner cannot resume with its former state even if the context switches back. No game files are altered.
 
 Automatic maze traversal is a separate opt-in action inside the expanded navigation panel. The operator selects Up or Down and presses its Play control. After alias, compact-view, and battle-movement validation succeeds, Play closes all open client windows on the selected alias once before starting the runner; Stop and failed starts do not send that hotkey. The parser retains known cells from all three map sections and combines the transition section with GraphicInfo metadata for collision. GraphicInfo records are reverse-indexed by their MapID field; each map cell checks only its own ground and object MapID passability flag. GraphicInfo east/south image occupancy is not treated as collision because a tall image may visually overlap adjacent walkable cells. `0xC0xx` is normally walkable and `0xC1xx` is blocked. Live comparison of map and screen coordinates verified `0xC002` as a monster-occupied cell. Each target, Passage, and exploration calculation first treats current `0xC002` cells as snapshot-only dynamic obstacles; if that leaves no route, it immediately retries without those blocks so a monster in the only corridor does not stop traversal. Monster positions are never persisted as learned avoidance. When a selected Sandboxie game folder contains updated maps but not the base read-only graphics, only GraphicInfo resolution maps its `user\current` suffix back to the corresponding user profile; map lookup still has no recursive or host-folder fallback. Breadth-first search first chooses a reachable stair of exactly the requested type. Passage, Unknown, and opposite-direction transitions remain blocked during exploration. On initial runner start, only a Passage at or immediately next to the current position is remembered as the floor entry, preserving the behavior that steps off and re-enters a selected Up/Down stair when navigation starts on it. Automatic floor changes are identified by map code plus map name because generated maze floors may reuse the same code. After such a floor change, the nearby transition is remembered as the entry regardless of whether it is Up, Down, or Passage; this context distinguishes an entry from another identical same-direction transition without relying on shared object or transition IDs. The remembered entry is blocked from requested-target, Passage-fallback, and exploration routing. It survives stopping, restarting, and changing the Up/Down selector on the same floor identity, is replaced on the next floor change, and is cleared after leaving the maze. If the tool is first started after the character has already moved away from an entry shared by identical transitions, map data alone cannot retrospectively identify that entry and no arbitrary transition is blocked. Before either the requested stair or a usable Passage exit is revealed by the character's moving field of view, the runner follows reachable known cells toward unexplored frontiers, prefers continuing its current branch regardless of corridor width, records frontiers that remain closed after inspection, and recalculates whenever the local map file expands. Pathfinding supports all eight adjacent directions; a diagonal step requires its destination and at least one of its two neighboring cardinal cells to be walkable. Consecutive validated cells with the same direction are combined into isometric waypoints: at most four cells for cardinal movement and two cells for diagonal movement, including beside walls and passable overlays, so the client can perform its own local obstacle adjustment without receiving an off-client click. A known live starting cell may leave the current position even if stale collision data marks that starting cell blocked. The runner polls navigation progress every 50 milliseconds, monitors live coordinates without stopping at every cell, and sends movement through a navigation-only click path with a 50-millisecond cursor delay and 30-millisecond post-click delay; shared item, skill, battle, and production clicks retain their existing timing. It replans after roughly 300 milliseconds without movement and temporarily excludes only the exact failed next cell. If transient blocks or completed frontiers leave no route, it clears that per-run state once and recalculates automatically, matching the recovery previously obtained by Stop and Play. If navigation starts while the character is already standing on the selected stair, it moves to an adjacent safe non-transition cell and then re-enters the stair; a stair reached by the runner is not stepped off again while its transition completes. It pauses unless every window in the group is in the normal scene, so a party leader cannot move while another party member remains in battle. It clears per-run exact blocks, failure counts, completed frontiers, and heading on restart. It stops after the selected window leaves the maze map tree and is cancelled by its Stop control, `Navigation Off`, alias changes, leaving compact view, group deletion, refresh, or application cleanup. Existing configured battle movement must be `None` to prevent two movement systems from sending competing clicks.
@@ -319,21 +341,24 @@ flowchart TD
     Reset --> Loop[worker goroutine select loop]
     Loop --> Scene{game.GetScene}
     Scene -->|BATTLE_SCENE| Act[ActionState.Act]
-    Scene -->|NORMAL_SCENE| StopReason{lure or inventory stop?}
-    StopReason -->|No| Vitals{Any HP/MP monitor enabled?}
-    Vitals -->|Yes| ScanVitals[Read every group window's character and active-pet status]
-    Vitals -->|No| MoveGuard{Group vitals blocked?}
-    ScanVitals --> VitalsResult{Low or unreadable value?}
+    Scene -->|NORMAL_SCENE| VitalsBlocked{Group vitals blocked?}
+    VitalsBlocked -->|Yes| Loop
+    VitalsBlocked -->|No| ScanVitals[Check enabled group HP and MP monitors]
+    ScanVitals --> VitalsResult{Monitor result}
     VitalsResult -->|Low| VitalsAlert[Block group movement and play alert once]
-    VitalsResult -->|Read failure| Pause
-    VitalsResult -->|Healthy| MoveGuard
-    VitalsAlert --> Pause
-    MoveGuard -->|No| PartyWait{Party enabled?}
-    PartyWait -->|Yes| WaitParty[Wait for group battle actions]
-    PartyWait -->|No| Move[MovementState.Move]
-    WaitParty --> Move
-    MoveGuard -->|Yes| Pause[Pause worker and finish battle cleanup]
+    VitalsResult -->|Read failure| VitalsError[Block group movement and log read error]
+    VitalsAlert --> Loop
+    VitalsError --> Loop
+    VitalsResult -->|Healthy| CanMove{Automatic movement enabled?}
+    CanMove -->|No| Loop
+    CanMove -->|Yes| StopReason{Lure or inventory stop?}
     StopReason -->|Yes| Alert[Pause worker and play alert]
+    StopReason -->|No| PartyWait{Party enabled?}
+    PartyWait -->|Yes| WaitParty[Wait for group battle actions]
+    PartyWait -->|No| MoveGuard{Group vitals blocked?}
+    WaitParty --> MoveGuard
+    MoveGuard -->|Yes| Loop
+    MoveGuard -->|No| Move[MovementState.Move]
     Scene -->|Unknown| Loop
 
     Act --> Activity[Optional activity log check]
@@ -350,7 +375,7 @@ flowchart TD
 
 `ActionState` transforms configured action records into mouse/key operations. It detects stages and results by pixels, changes action IDs according to `StartOver`, `Continue`, `Repeat`, or `Jump`, and resets IDs after battle. Targeted character and pet actions still inspect fixed player/enemy coordinates. HP and MP checks are not battle actions; they are independent runtime-only group monitors. Movement reads current map coordinates from process memory and clicks a point around the 640×480 center.
 
-The optional `HP`, `Pet HP`, `MP`, and `Pet MP` controls store separate group-level ratios. HP options range from 10% through 100%; MP options range from 5% through 55% in 5% increments. On each normal-scene worker tick, the enabled monitors scan the group, including when movement mode is `None`. For workers with automatic movement enabled, the HP/MP checks run before the movement-time inventory and lure checks. One 64-byte read obtains all four character HP/MP blocks whenever either character monitor is enabled. Character HP alone also reads remaining riding steps: while riding with at least 150 remaining steps, its configured ratio is halved; at zero through 149 steps it remains unchanged. MP ratios are never adjusted for riding. Pet monitors scan all five local slots in each process, compare only state-2 pets, and use one four-block status read per active slot. A below-ratio result atomically blocks group movement, starts the shared alert once, and pauses each worker when it next reaches the normal scene, including workers with movement set to `None`. A required memory-read failure also sets the shared block and pauses the worker but does not start audio. Healthy reads never clear the block; the next group Play resets it. Workers revalidate the shared block immediately before `MovementState.Move`, while movement itself remains independent and unchanged.
+The optional `HP`, `Pet HP`, `MP`, and `Pet MP` controls store separate group-level ratios. HP options range from 10% through 100%; MP options range from 5% through 55% in 5% increments. On each normal-scene worker tick, the enabled monitors scan the group, including when movement mode is `None`. For workers with automatic movement enabled, the HP/MP checks run before the movement-time inventory and lure checks. One 64-byte read obtains all four character HP/MP blocks whenever either character monitor is enabled. Character HP alone also reads remaining riding steps: while riding with at least 150 remaining steps, its configured ratio is halved; at zero through 149 steps it remains unchanged. MP ratios are never adjusted for riding. Pet monitors scan all five local slots in each process, compare only state-2 pets, and use one four-block status read per active slot. A below-ratio result atomically blocks group movement and starts the shared alert once. A required memory-read failure also blocks group movement and logs the failure. Workers continue polling and execute configured actions when battle begins. The next group Play resets the movement block. Workers revalidate it immediately before `MovementState.Move`.
 
 HP, Pet HP, MP, Pet MP, and Flawless Pet cannot be enabled until alert music is configured. Party requires no alert configuration. Other monitoring controls retain their existing reminder or validation behavior.
 
@@ -513,7 +538,7 @@ The following are evidence-based risk assessments; actual failure frequency requ
 
 - Worker checker/stop flags, `PartyState`, the group inventory status, and the vitals movement block use atomics. Movement, enemy-order, action, game-directory, and production-name access use synchronized APIs. Battle execution uses a deep action snapshot rather than UI-owned slices.
 - Both worker types use an atomic running gate so repeated `Work()` calls cannot create duplicate goroutines for the same worker.
-- Pausing after an alert intentionally stops ticker events without terminating the worker goroutine. The goroutine remains available until the operator acknowledges the condition with Stop, handles it, and starts the worker again when ready.
+- Inventory, lure, and teleport stops pause ticker events. The worker goroutine remains available until the operator acknowledges the condition with Stop. HP and MP alerts keep the tickers running and block automatic movement.
 - **Inference — dialog goroutine retention:** `activateDialogs` depends on every expected dialog closure sending to the channel. Unexpected UI lifecycle paths may leave a goroutine waiting.
 - While Party is enabled, `sharedWaitGroup` represents group windows still in Magic Baby's turn-based battle scene. A window back in the normal scene waits before moving, preventing the leader from starting another random encounter while teammates are still leaving battle. `Done` is deferred around each grouped action so the count is released on every action return path.
 - `sharedInventoryStatus` is a shared `atomic.Bool`.

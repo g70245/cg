@@ -6,6 +6,7 @@ require (
 	fyne.io/fyne/v2 v2.4.0
 	github.com/faiface/beep v1.1.0
 	github.com/g70245/win v0.0.0-20250117095612-913c9f118832
+	github.com/go-text/typesetting v0.0.0-20230905121921-abdbcca6e0eb
 	golang.org/x/exp v0.0.0-20230905200255-921286631fa9
 	golang.org/x/sys v0.12.0
 	golang.org/x/text v0.13.0
@@ -22,7 +23,6 @@ require (
 	github.com/go-gl/gl v0.0.0-20211210172815-726fda9656d6 // indirect
 	github.com/go-gl/glfw/v3.3/glfw v0.0.0-20221017161538-93cebf72946b // indirect
 	github.com/go-text/render v0.0.0-20230619120952-35bccb6164b8 // indirect
-	github.com/go-text/typesetting v0.0.0-20230905121921-abdbcca6e0eb // indirect
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/gopherjs/gopherjs v1.17.2 // indirect
 	github.com/hajimehoshi/go-mp3 v0.3.4 // indirect

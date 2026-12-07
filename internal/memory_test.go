@@ -194,3 +194,47 @@ func TestReadMemoryAtAddressWithRejectsShortRead(t *testing.T) {
 		t.Fatal("process ID was not resolved")
 	}
 }
+
+func TestWithMemoryReaderSharesHandleAndClosesOnError(t *testing.T) {
+	var events []string
+	operations := addressMemoryOperations{
+		getWindowThreadProcessID: func(_ win.HWND, pid *uint32) uint32 {
+			*pid = 33
+			return 1
+		},
+		openProcess: func(_ uint32, _ bool, _ uint32) (windows.Handle, error) {
+			events = append(events, "open")
+			return 55, nil
+		},
+		readProcessMemory: func(handle windows.Handle, _ uintptr, _ *byte, size uintptr, bytesRead *uintptr) error {
+			if handle != 55 {
+				t.Fatalf("read handle = %d, want 55", handle)
+			}
+			events = append(events, "read")
+			*bytesRead = size
+			return nil
+		},
+		closeHandle: func(handle windows.Handle) error {
+			if handle != 55 {
+				t.Fatalf("close handle = %d, want 55", handle)
+			}
+			events = append(events, "close")
+			return nil
+		},
+	}
+	snapshotErr := errors.New("interrupted snapshot")
+	err := withMemoryReader(operations, 11, func(read MemoryReader) error {
+		for _, address := range []uint32{0x401000, 0x402000} {
+			if _, err := read(address, 4); err != nil {
+				return err
+			}
+		}
+		return snapshotErr
+	})
+	if !errors.Is(err, snapshotErr) {
+		t.Fatalf("withMemoryReader() error = %v, want %v", err, snapshotErr)
+	}
+	if want := []string{"open", "read", "read", "close"}; !reflect.DeepEqual(events, want) {
+		t.Fatalf("process handle events = %v, want %v", events, want)
+	}
+}

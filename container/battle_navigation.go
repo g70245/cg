@@ -33,8 +33,21 @@ const (
 )
 
 type navigationSnapshot struct {
-	east, south int
-	routes      []navigation.Route
+	east, south   int
+	routes        []navigation.Route
+	npcs          []game.SceneNPC
+	npcFloor      navigationNPCFloor
+	npcReadFailed bool
+}
+
+type navigationNPCFloor struct {
+	path         string
+	headerSecond uint32
+}
+
+type navigationNPCMemory struct {
+	headerSecond uint32
+	seen         map[game.SceneNPC]struct{}
 }
 
 type navigationFloorIdentity struct {
@@ -68,6 +81,7 @@ type battleNavigationView struct {
 	scrollToTop           func()
 	routesMu              sync.RWMutex
 	routes                []string
+	stairRouteCount       int
 
 	games               game.Games
 	allGames            game.Games
@@ -88,6 +102,7 @@ type battleNavigationView struct {
 	mapLoadMu        sync.Mutex
 	displayMu        sync.Mutex
 	scrollRevision   uint64
+	npcsByMapPath    map[string]navigationNPCMemory // Resolved path includes the game folder, server, and filename.
 	aliases          map[string]win.HWND
 	selected         string
 	compact          bool
@@ -159,13 +174,29 @@ func newBattleNavigationView(games, allGames game.Games, gameDir func() string, 
 			defer view.routesMu.RUnlock()
 			return len(view.routes)
 		},
-		func() fyne.CanvasObject { return widget.NewLabel("") },
+		func() fyne.CanvasObject {
+			return widget.NewRichTextWithText("")
+		},
 		func(id widget.ListItemID, object fyne.CanvasObject) {
 			view.routesMu.RLock()
-			defer view.routesMu.RUnlock()
-			if id < len(view.routes) {
-				object.(*widget.Label).SetText(view.routes[id])
+			if id >= len(view.routes) {
+				view.routesMu.RUnlock()
+				return
 			}
+			text, isStair := view.routes[id], id < view.stairRouteCount
+			view.routesMu.RUnlock()
+
+			row := object.(*widget.RichText)
+			segment := row.Segments[0].(*widget.TextSegment)
+			style := widget.RichTextStyleInline
+			style.ColorName = navigationNPCTextColor
+			style.TextStyle.Monospace = !isStair
+			style.TextStyle.Symbol = isStair
+			if isStair {
+				style.ColorName = navigationStairTextColor
+			}
+			*segment = widget.TextSegment{Text: text, Style: style}
+			row.Refresh()
 		},
 	)
 	view.scrollToTop = view.routeList.ScrollToTop
@@ -367,25 +398,85 @@ func (view *battleNavigationView) update(cancel <-chan struct{}) bool {
 		if errors.Is(err, navigation.ErrUnsupportedServer) {
 			message = "Server not supported."
 		}
-		view.setDisplay(position, message, nil)
-		return true
-	}
-
-	if len(snapshot.routes) == 0 {
-		view.setDisplay(position, "No routes found.", nil)
+		view.setDisplay(position, message, nil, nil)
 		return true
 	}
 
 	items := make([]string, len(snapshot.routes))
 	for i, route := range snapshot.routes {
-		items[i] = fmt.Sprintf("%s  (%d, %d) - %s", route.Direction, route.East, route.South, route.Type)
+		items[i] = fmt.Sprintf("%s (%d, %d)  %s", route.Direction, route.East, route.South, route.Type)
 	}
-	view.setDisplay(position, "", items)
+	npcs := view.updateSeenNPCs(snapshot)
+	var status string
+	if snapshot.npcReadFailed {
+		status = "NPC data unavailable."
+	} else if len(items) == 0 && len(npcs) == 0 {
+		status = "No routes found."
+	}
+	view.setDisplay(position, status, items, npcs)
+	if len(items) == 0 && len(npcs) == 0 {
+		return true
+	}
 	if view.scrollRevision != revision {
 		view.scrollRevision = revision
 		view.scrollToTop()
 	}
 	return true
+}
+
+// Caller holds displayMu after confirming the snapshot still belongs to the selected window.
+func (view *battleNavigationView) updateSeenNPCs(snapshot navigationSnapshot) []string {
+	floor := snapshot.npcFloor
+	if floor.path == "" {
+		return nil
+	}
+	memory, exists := view.npcsByMapPath[floor.path]
+	if !exists || memory.headerSecond != floor.headerSecond {
+		if view.npcsByMapPath == nil {
+			view.npcsByMapPath = make(map[string]navigationNPCMemory)
+		}
+		memory = navigationNPCMemory{
+			headerSecond: floor.headerSecond,
+			seen:         make(map[game.SceneNPC]struct{}),
+		}
+		view.npcsByMapPath[floor.path] = memory
+	}
+	for _, npc := range snapshot.npcs {
+		memory.seen[npc] = struct{}{}
+	}
+	return formatNavigationNPCs(memory.seen, navigation.Point{East: snapshot.east, South: snapshot.south})
+}
+
+func formatNavigationNPCs(seen map[game.SceneNPC]struct{}, position navigation.Point) []string {
+	npcs := make([]game.SceneNPC, 0, len(seen))
+	for npc := range seen {
+		npcs = append(npcs, npc)
+	}
+	distance := func(npc game.SceneNPC) int64 {
+		east := int64(npc.East) - int64(position.East)
+		south := int64(npc.South) - int64(position.South)
+		return east*east + south*south
+	}
+	sort.Slice(npcs, func(i, j int) bool {
+		left, right := npcs[i], npcs[j]
+		if a, b := distance(left), distance(right); a != b {
+			return a < b
+		}
+		if left.East != right.East {
+			return left.East < right.East
+		}
+		if left.South != right.South {
+			return left.South < right.South
+		}
+		return left.Name < right.Name
+	})
+	items := make([]string, len(npcs))
+	for i, npc := range npcs {
+		target := navigation.Point{East: npc.East, South: npc.South}
+		direction := navigation.DirectionBetween(position, target)
+		items[i] = fmt.Sprintf("%s (%d, %d)  NPC %s", direction, npc.East, npc.South, npc.Name)
+	}
+	return items
 }
 
 func (view *battleNavigationView) resetMissingAlias(cancel <-chan struct{}) {
@@ -658,10 +749,10 @@ func (view *battleNavigationView) setExpanded(expanded bool) {
 func (view *battleNavigationView) clearDisplay(status string) {
 	view.displayMu.Lock()
 	defer view.displayMu.Unlock()
-	view.setDisplay("", status, nil)
+	view.setDisplay("", status, nil, nil)
 }
 
-func (view *battleNavigationView) setDisplay(position, status string, routes []string) {
+func (view *battleNavigationView) setDisplay(position, status string, routes, npcs []string) {
 	view.position.Set(position)
 	view.status.Set(status)
 	statusVisible := status != ""
@@ -677,6 +768,8 @@ func (view *battleNavigationView) setDisplay(position, status string, routes []s
 	}
 	view.routesMu.Lock()
 	view.routes = append(view.routes[:0], routes...)
+	view.stairRouteCount = len(view.routes)
+	view.routes = append(view.routes, npcs...)
 	view.routesMu.Unlock()
 	view.routeList.Refresh()
 }
@@ -703,20 +796,49 @@ func (view *battleNavigationView) routeSnapshot() []string {
 }
 
 func (view *battleNavigationView) loadSnapshot(hWnd win.HWND) (navigationSnapshot, error) {
-	_, _, path, data, position, err := view.loadMap(hWnd)
+	code, name, path, data, position, err := view.loadMap(hWnd)
 	if err != nil {
 		position = game.GetCurrentGamePos(hWnd)
 		return navigationSnapshot{east: int(position.X), south: int(position.Y)}, err
 	}
-	if !navigation.IsMazePath(view.gameDir(), path) {
+	inMaze := navigation.IsMazePath(view.gameDir(), path)
+	if !inMaze {
 		view.navigationState(hWnd).Reset()
 	}
 	east, south := int(position.X), int(position.Y)
-	return navigationSnapshot{
+	snapshot := navigationSnapshot{
 		east:   east,
 		south:  south,
 		routes: navigation.BuildRoutes(data.Stairs, east, south),
-	}, nil
+	}
+	if !inMaze {
+		return snapshot, nil
+	}
+	snapshot.npcFloor = navigationNPCFloor{
+		path:         path,
+		headerSecond: data.MazeHeaderSecond,
+	}
+	if game.GetScene(hWnd) != game.NORMAL_SCENE {
+		return snapshot, nil
+	}
+
+	npcs, npcErr := game.ReadSceneNPCs(hWnd)
+	if game.GetMapCode(hWnd) != code || game.GetMapName(hWnd) != name {
+		return snapshot, navigation.ErrMapUpdating
+	}
+	if game.GetScene(hWnd) != game.NORMAL_SCENE {
+		return snapshot, nil
+	}
+	if npcErr != nil {
+		snapshot.npcReadFailed = true
+		return snapshot, nil
+	}
+	for _, npc := range npcs {
+		if npc.East >= 0 && npc.East < data.Width && npc.South >= 0 && npc.South < data.Height {
+			snapshot.npcs = append(snapshot.npcs, npc)
+		}
+	}
+	return snapshot, nil
 }
 
 func (view *battleNavigationView) loadMovementSnapshot(hWnd win.HWND) (navigation.MovementSnapshot, error) {
