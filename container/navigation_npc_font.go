@@ -15,6 +15,7 @@ import (
 const (
 	navigationStairTextColor fyne.ThemeColorName = "navigationStairText"
 	navigationNPCTextColor   fyne.ThemeColorName = "navigationNPCText"
+	ridingStatusTextColor    fyne.ThemeColorName = "ridingStatusText"
 )
 
 // Fyne 2.4 ignores Bold for monospace text, so stair rows select their bold font with Symbol.
@@ -39,6 +40,8 @@ func (t navigationTheme) Font(style fyne.TextStyle) fyne.Resource {
 
 func (t navigationTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
 	switch name {
+	case ridingStatusTextColor:
+		return color.White
 	case navigationStairTextColor:
 		if variant == theme.VariantDark {
 			return color.White

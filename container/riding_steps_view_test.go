@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"fyne.io/fyne/v2/widget"
 	"github.com/g70245/win"
 )
 
@@ -20,19 +21,19 @@ func TestRidingStepsViewDisplaysSortedNonzeroAliasesAndReadErrors(t *testing.T) 
 		"Beta":  win.HWND(2),
 		"Alpha": win.HWND(1),
 	}
-	view := newRidingStepsViewWith(games, allGames, func(hWnd win.HWND) (uint32, error) {
+	view := newRidingStepsViewWith(games, allGames, func(hWnd win.HWND) (game.RidingStatus, error) {
 		switch hWnd {
 		case win.HWND(1):
-			return 439, nil
+			return game.RidingStatus{Steps: 439}, nil
 		case win.HWND(2):
-			return 0, errors.New("read failed")
+			return game.RidingStatus{}, errors.New("read failed")
 		default:
-			return 0, nil
+			return game.RidingStatus{}, nil
 		}
 	}, time.Hour)
 	defer view.close()
 
-	waitForRidingStepsText(t, view, "R  Alpha: 439 | Beta: ERR")
+	waitForRidingStepsText(t, view, "Ride Alpha: 439, Beta: ERR")
 	if !view.container.Visible() {
 		t.Fatal("riding steps view is hidden with nonzero steps")
 	}
@@ -40,8 +41,8 @@ func TestRidingStepsViewDisplaysSortedNonzeroAliasesAndReadErrors(t *testing.T) 
 
 func TestRidingStepsViewHidesWhenAllStepsAreZero(t *testing.T) {
 	games := game.Games{"Alpha": win.HWND(1)}
-	view := newRidingStepsViewWith(games, games, func(win.HWND) (uint32, error) {
-		return 0, nil
+	view := newRidingStepsViewWith(games, games, func(win.HWND) (game.RidingStatus, error) {
+		return game.RidingStatus{}, nil
 	}, time.Hour)
 	defer view.close()
 
@@ -54,21 +55,21 @@ func TestRidingStepsViewHidesWhenAllStepsAreZero(t *testing.T) {
 func TestRidingStepsViewRefreshesAliases(t *testing.T) {
 	games := game.Games{"Old": win.HWND(1)}
 	allGames := game.Games{"Old": win.HWND(1)}
-	view := newRidingStepsViewWith(games, allGames, func(win.HWND) (uint32, error) {
-		return 480, nil
+	view := newRidingStepsViewWith(games, allGames, func(win.HWND) (game.RidingStatus, error) {
+		return game.RidingStatus{Steps: 480}, nil
 	}, time.Hour)
 	defer view.close()
 
-	waitForRidingStepsText(t, view, "R  Old: 480")
+	waitForRidingStepsText(t, view, "Ride Old: 480")
 	allGames.RemoveValue(win.HWND(1))
 	allGames.Add("New", win.HWND(1))
 	view.refreshAliases(games, allGames)
-	waitForRidingStepsText(t, view, "R  New: 480")
+	waitForRidingStepsText(t, view, "Ride New: 480")
 }
 
 func TestRidingStepsViewCloseStopsUpdater(t *testing.T) {
-	view := newRidingStepsViewWith(game.Games{}, game.Games{}, func(win.HWND) (uint32, error) {
-		return 0, nil
+	view := newRidingStepsViewWith(game.Games{}, game.Games{}, func(win.HWND) (game.RidingStatus, error) {
+		return game.RidingStatus{}, nil
 	}, time.Hour)
 	view.close()
 
@@ -82,12 +83,84 @@ func TestRidingStepsViewCloseStopsUpdater(t *testing.T) {
 func waitForRidingStepsText(t *testing.T, view *ridingStepsView, want string) {
 	t.Helper()
 	deadline := time.Now().Add(time.Second)
+	var got string
 	for time.Now().Before(deadline) {
-		if got, _ := view.status.Get(); got == want {
+		view.mu.RLock()
+		got = view.text
+		view.mu.RUnlock()
+		if got == want {
 			return
 		}
 		time.Sleep(time.Millisecond)
 	}
-	got, _ := view.status.Get()
 	t.Fatalf("riding steps text = %q, want %q", got, want)
+}
+
+func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
+	games := game.Games{"1": 1, "2": 2}
+	view := newRidingStepsViewWith(games, games, func(hWnd win.HWND) (game.RidingStatus, error) {
+		if hWnd == 1 {
+			return game.RidingStatus{Steps: 480, Scene: game.ClientBattleScene, CompletedTurns: 1}, nil
+		}
+		return game.RidingStatus{Steps: 480, Scene: game.ClientBattleScene, CompletedTurns: 2}, nil
+	}, time.Hour)
+	defer view.close()
+	turnAndRide := "Turn 1\nRide 1: 430, 2: 380"
+	waitForRidingStepsText(t, view, turnAndRide)
+	if got := len(view.status.Segments); got != 2 {
+		t.Fatalf("status has %d rows, want 2", got)
+	}
+	for _, segment := range view.status.Segments {
+		style := segment.(*widget.TextSegment).Style
+		if style.Inline || !style.TextStyle.Monospace || style.ColorName != ridingStatusTextColor {
+			t.Fatalf("status row has unexpected style: %+v", style)
+		}
+	}
+}
+
+func TestRidingRoundState(t *testing.T) {
+	const battle = game.ClientBattleScene
+	const normal = game.ClientMapScene
+	type observation struct {
+		status game.RidingStatus
+		steps  uint32
+		turns  uint32
+	}
+	for _, tc := range []struct {
+		name    string
+		samples []observation
+	}{
+		{
+			name: "ignore the previous round during entry and settle once on return",
+			samples: []observation{
+				{game.RidingStatus{Steps: 480, Scene: normal, CompletedTurns: 1}, 480, 0},
+				{game.RidingStatus{Steps: 480, Scene: battle, CompletedTurns: 1, RoundPending: true}, 480, 0},
+				{game.RidingStatus{Steps: 480, Scene: battle}, 480, 0},
+				{game.RidingStatus{Steps: 480, Scene: battle, CompletedTurns: 1}, 430, 1},
+				{game.RidingStatus{Steps: 480, Scene: normal, CompletedTurns: 2}, 380, 0},
+				{game.RidingStatus{Steps: 479, Scene: normal, CompletedTurns: 2}, 379, 0},
+				{game.RidingStatus{Steps: 479, Scene: battle, CompletedTurns: 2, RoundPending: true}, 379, 0},
+				{game.RidingStatus{Steps: 479, Scene: normal, CompletedTurns: 1}, 329, 0},
+			},
+		},
+		{
+			name: "start a new allowance at the present turn and clamp the display",
+			samples: []observation{
+				{game.RidingStatus{Steps: 100, Scene: battle, CompletedTurns: 2}, 0, 2},
+				{game.RidingStatus{Steps: 800, Scene: battle, CompletedTurns: 2}, 800, 2},
+				{game.RidingStatus{Steps: 800, Scene: battle, CompletedTurns: 3}, 750, 3},
+				{game.RidingStatus{Steps: 800, Scene: normal, CompletedTurns: 3}, 750, 0},
+				{game.RidingStatus{Steps: 801, Scene: normal, CompletedTurns: 3}, 801, 0},
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var state ridingRoundState
+			for i, sample := range tc.samples {
+				if steps := state.update(sample.status); steps != sample.steps || state.completedTurns != sample.turns {
+					t.Fatalf("sample %d: got (%d steps, %d turns), want (%d steps, %d turns)", i, steps, state.completedTurns, sample.steps, sample.turns)
+				}
+			}
+		})
+	}
 }

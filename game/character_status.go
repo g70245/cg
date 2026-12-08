@@ -13,7 +13,20 @@ const (
 	xorValueSize        = 16
 	characterStatusSize = xorValueSize * 4
 	ridingStepsSize     = 4
+	clientSceneAddress  = MEMORY_MODULE_BASE + 0x00B62930
+	battleRoundAddress  = MEMORY_MODULE_BASE + 0x00198940
+	battleRoundPending  = MEMORY_MODULE_BASE + 0x001989A4
+
+	ClientMapScene    = 9
+	ClientBattleScene = 10
 )
+
+type RidingStatus struct {
+	Steps          uint32
+	Scene          uint32
+	CompletedTurns uint32
+	RoundPending   bool
+}
 
 type CharacterStatus struct {
 	CurrentHP uint32
@@ -46,6 +59,44 @@ func ReadRidingSteps(hWnd win.HWND) (uint32, error) {
 		return 0, fmt.Errorf("read riding steps: %w", err)
 	}
 	return steps, nil
+}
+
+// ReadRidingStatus samples the fields used by the Compact Battle status rows.
+func ReadRidingStatus(hWnd win.HWND) (RidingStatus, error) {
+	var status RidingStatus
+	err := internal.WithMemoryReader(hWnd, func(read internal.MemoryReader) error {
+		for attempt := 0; attempt < 2; attempt++ {
+			scene, err := read(clientSceneAddress, 4)
+			if err != nil {
+				return err
+			}
+			steps, err := read(MEMORY_RIDING_REMAINING_STEPS, ridingStepsSize)
+			if err != nil {
+				return err
+			}
+			round, err := read(battleRoundAddress, battleRoundPending-battleRoundAddress+4)
+			if err != nil {
+				return err
+			}
+			currentScene, err := read(clientSceneAddress, 4)
+			if err != nil {
+				return err
+			}
+			status.Scene = binary.LittleEndian.Uint32(scene)
+			if status.Scene != binary.LittleEndian.Uint32(currentScene) {
+				continue
+			}
+			status.Steps = binary.LittleEndian.Uint32(steps)
+			status.CompletedTurns = binary.LittleEndian.Uint32(round)
+			status.RoundPending = binary.LittleEndian.Uint32(round[battleRoundPending-battleRoundAddress:]) != 0
+			return nil
+		}
+		return fmt.Errorf("scene changed during sample")
+	})
+	if err != nil {
+		return RidingStatus{}, fmt.Errorf("read riding status: %w", err)
+	}
+	return status, nil
 }
 
 func decodeCharacterStatus(data []byte) (CharacterStatus, error) {

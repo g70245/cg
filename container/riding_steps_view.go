@@ -10,12 +10,53 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/data/binding"
 	"fyne.io/fyne/v2/widget"
 	"github.com/g70245/win"
 )
 
 const ridingStepsUpdateInterval = time.Second
+const ridingStepsPerTurn = 50
+
+type ridingRoundState struct {
+	lastSteps      uint32
+	hasSample      bool
+	inBattle       bool
+	completedTurns uint32
+	turnAtReset    uint32
+	totalTurns     uint64
+}
+
+func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
+	switch sample.Scene {
+	case game.ClientBattleScene:
+		state.inBattle = true
+		if !sample.RoundPending {
+			state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
+		}
+	case game.ClientMapScene:
+		if state.inBattle {
+			if !sample.RoundPending {
+				state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
+			}
+			state.totalTurns += uint64(state.completedTurns - state.turnAtReset)
+			state.inBattle = false
+			state.completedTurns = 0
+			state.turnAtReset = 0
+		}
+	}
+
+	if state.hasSample && sample.Steps > state.lastSteps {
+		state.totalTurns = 0
+		state.turnAtReset = state.completedTurns
+	}
+	state.lastSteps = sample.Steps
+	state.hasSample = true
+	cost := (state.totalTurns + uint64(state.completedTurns-state.turnAtReset)) * ridingStepsPerTurn
+	if cost >= uint64(sample.Steps) {
+		return 0
+	}
+	return sample.Steps - uint32(cost)
+}
 
 type ridingStepsTarget struct {
 	alias string
@@ -24,13 +65,15 @@ type ridingStepsTarget struct {
 
 type ridingStepsView struct {
 	container fyne.CanvasObject
-	status    binding.String
-	readSteps func(win.HWND) (uint32, error)
+	status    *widget.RichText
+	read      func(win.HWND) (game.RidingStatus, error)
+	rounds    map[win.HWND]ridingRoundState // Owned by the updater goroutine.
 	interval  time.Duration
 
 	mu        sync.RWMutex
 	targets   map[win.HWND]string
 	visible   bool
+	text      string
 	onVisible func(bool)
 	wake      chan struct{}
 	cancel    chan struct{}
@@ -39,16 +82,16 @@ type ridingStepsView struct {
 }
 
 func newRidingStepsView(games, allGames game.Games) *ridingStepsView {
-	return newRidingStepsViewWith(games, allGames, game.ReadRidingSteps, ridingStepsUpdateInterval)
+	return newRidingStepsViewWith(games, allGames, game.ReadRidingStatus, ridingStepsUpdateInterval)
 }
 
-func newRidingStepsViewWith(games, allGames game.Games, readSteps func(win.HWND) (uint32, error), interval time.Duration) *ridingStepsView {
-	status := binding.NewString()
-	label := widget.NewLabelWithData(status)
+func newRidingStepsViewWith(games, allGames game.Games, read func(win.HWND) (game.RidingStatus, error), interval time.Duration) *ridingStepsView {
+	status := widget.NewRichText()
 	view := &ridingStepsView{
-		container: container.NewHScroll(label),
+		container: container.NewHScroll(status),
 		status:    status,
-		readSteps: readSteps,
+		read:      read,
+		rounds:    make(map[win.HWND]ridingRoundState, len(games)),
 		interval:  interval,
 		targets:   make(map[win.HWND]string, len(games)),
 		wake:      make(chan struct{}, 1),
@@ -110,6 +153,11 @@ func (view *ridingStepsView) run() {
 
 func (view *ridingStepsView) update() {
 	view.mu.RLock()
+	for hWnd := range view.rounds {
+		if _, present := view.targets[hWnd]; !present {
+			delete(view.rounds, hWnd)
+		}
+	}
 	targets := make([]ridingStepsTarget, 0, len(view.targets))
 	for hWnd, alias := range view.targets {
 		targets = append(targets, ridingStepsTarget{alias: alias, hWnd: hWnd})
@@ -120,27 +168,60 @@ func (view *ridingStepsView) update() {
 		return targets[i].alias < targets[j].alias
 	})
 
+	var turn string
 	values := make([]string, 0, len(targets))
 	for _, target := range targets {
-		steps, err := view.readSteps(target.hWnd)
+		sample, err := view.read(target.hWnd)
 		if err != nil {
 			values = append(values, fmt.Sprintf("%s: ERR", target.alias))
 			continue
 		}
-		if steps == 0 {
-			continue
+		state := view.rounds[target.hWnd]
+		steps := state.update(sample)
+		view.rounds[target.hWnd] = state
+		if turn == "" && state.inBattle {
+			turn = fmt.Sprintf("Turn %d", state.completedTurns)
 		}
-		values = append(values, fmt.Sprintf("%s: %d", target.alias, steps))
+		if sample.Steps != 0 {
+			values = append(values, fmt.Sprintf("%s: %d", target.alias, steps))
+		}
 	}
 
-	if len(values) == 0 {
-		_ = view.status.Set("")
-		view.setVisible(false)
+	var lines []string
+	if turn != "" {
+		lines = append(lines, turn)
+	}
+	if len(values) > 0 {
+		lines = append(lines, "Ride "+strings.Join(values, ", "))
+	}
+	view.setText(lines)
+}
+
+func (view *ridingStepsView) setText(lines []string) {
+	text := strings.Join(lines, "\n")
+	view.mu.RLock()
+	unchanged := text == view.text
+	view.mu.RUnlock()
+	if unchanged {
 		return
 	}
 
-	_ = view.status.Set("R  " + strings.Join(values, " | "))
-	view.setVisible(true)
+	style := widget.RichTextStyleInline
+	style.Inline = false
+	style.TextStyle.Monospace = true
+	style.ColorName = ridingStatusTextColor
+	segments := make([]widget.RichTextSegment, 0, len(lines))
+	for _, line := range lines {
+		segments = append(segments, &widget.TextSegment{Text: line, Style: style})
+	}
+	rowCountChanged := len(view.status.Segments) != len(segments)
+	view.status.Segments = segments
+	view.status.Refresh()
+	view.container.Refresh()
+	view.setVisible(len(lines) > 0, rowCountChanged)
+	view.mu.Lock()
+	view.text = text
+	view.mu.Unlock()
 }
 
 func (view *ridingStepsView) isVisible() bool {
@@ -149,9 +230,10 @@ func (view *ridingStepsView) isVisible() bool {
 	return view.visible
 }
 
-func (view *ridingStepsView) setVisible(visible bool) {
+func (view *ridingStepsView) setVisible(visible, rowCountChanged bool) {
 	view.mu.Lock()
-	if view.visible == visible {
+	visibilityChanged := view.visible != visible
+	if !visibilityChanged && !rowCountChanged {
 		view.mu.Unlock()
 		return
 	}
@@ -159,10 +241,12 @@ func (view *ridingStepsView) setVisible(visible bool) {
 	callback := view.onVisible
 	view.mu.Unlock()
 
-	if visible {
-		view.container.Show()
-	} else {
-		view.container.Hide()
+	if visibilityChanged {
+		if visible {
+			view.container.Show()
+		} else {
+			view.container.Hide()
+		}
 	}
 	if callback != nil {
 		callback(visible)

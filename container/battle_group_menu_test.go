@@ -41,7 +41,10 @@ func TestBattleGroupViewCompactModeKeepsSwitchAndRestoreButtons(t *testing.T) {
 	testGames := game.Games{"1": win.HWND(1)}
 	steps := new(atomic.Uint32)
 	steps.Store(480)
-	ridingSteps := newRidingStepsViewWith(testGames, testGames, func(win.HWND) (uint32, error) { return steps.Load(), nil }, time.Hour)
+	ridingSteps := newRidingStepsViewWith(testGames, testGames, func(win.HWND) (game.RidingStatus, error) {
+		return game.RidingStatus{Steps: steps.Load()}, nil
+	}, time.Hour)
+	waitForRidingStepsText(t, ridingSteps, "Ride 1: 480")
 	view := newBattleGroupView(menu, navigation, ridingSteps, fynecontainer.NewVBox(widget.NewLabel("Worker settings")))
 	defer view.close()
 
@@ -77,14 +80,16 @@ func TestBattleGroupViewCompactModeKeepsSwitchAndRestoreButtons(t *testing.T) {
 		t.Fatal("compact group does not contain riding steps")
 	}
 	steps.Store(0)
-	ridingSteps.update()
+	ridingSteps.refreshAliases(testGames, testGames)
+	waitForRidingStepsText(t, ridingSteps, "")
 	for _, object := range view.compactHeader.Objects {
 		if object == ridingSteps.container {
 			t.Fatal("compact group retained an empty riding steps row")
 		}
 	}
 	steps.Store(480)
-	ridingSteps.update()
+	ridingSteps.refreshAliases(testGames, testGames)
+	waitForRidingStepsText(t, ridingSteps, "Ride 1: 480")
 	foundRidingSteps = false
 	for _, object := range view.compactHeader.Objects {
 		if object == ridingSteps.container {
