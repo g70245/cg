@@ -914,7 +914,7 @@ func (s *ActionState) openPetSkillWindow() {
 	} else {
 		game.CloseAllWindows(s.hWnd)
 		internal.RightClick(s.hWnd, game.GAME_WIDTH/2, 28)
-		time.Sleep(DURATION_BATTLE_ACTION_GENERAL)
+		// time.Sleep(DURATION_BATTLE_ACTION_GENERAL)
 		game.ResetAllWindows(s.hWnd)
 	}
 }

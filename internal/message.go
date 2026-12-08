@@ -9,7 +9,7 @@ import (
 const (
 	DURATION_CLICK          = 80 * time.Millisecond
 	DURATION_DOUBLE_CLICK   = 120 * time.Millisecond
-	DURATION_CURSOR         = 140 * time.Millisecond
+	DURATION_CURSOR         = 80 * time.Millisecond
 	DURATION_CURSOR_NOWHERE = 40 * time.Millisecond
 	DURATION_KEY            = 80 * time.Millisecond
 )
