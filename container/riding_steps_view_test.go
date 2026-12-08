@@ -24,7 +24,7 @@ func TestRidingStepsViewDisplaysSortedNonzeroAliasesAndReadErrors(t *testing.T) 
 	view := newRidingStepsViewWith(games, allGames, func(hWnd win.HWND) (game.RidingStatus, error) {
 		switch hWnd {
 		case win.HWND(1):
-			return game.RidingStatus{Steps: 439}, nil
+			return game.RidingStatus{Steps: 439, Scene: game.CLIENT_SCENE_MAP, HasRidingAttachment: true}, nil
 		case win.HWND(2):
 			return game.RidingStatus{}, errors.New("read failed")
 		default:
@@ -56,7 +56,7 @@ func TestRidingStepsViewRefreshesAliases(t *testing.T) {
 	games := game.Games{"Old": win.HWND(1)}
 	allGames := game.Games{"Old": win.HWND(1)}
 	view := newRidingStepsViewWith(games, allGames, func(win.HWND) (game.RidingStatus, error) {
-		return game.RidingStatus{Steps: 480}, nil
+		return game.RidingStatus{Steps: 480, Scene: game.CLIENT_SCENE_MAP, HasRidingAttachment: true}, nil
 	}, time.Hour)
 	defer view.close()
 
@@ -115,6 +115,46 @@ func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
 		if style.Inline || !style.TextStyle.Monospace || style.ColorName != RIDING_STATUS_TEXT_COLOR {
 			t.Fatalf("status row has unexpected style: %+v", style)
 		}
+	}
+}
+
+func TestRidingStepsViewPreservesDeductionAcrossSceneChanges(t *testing.T) {
+	sample := game.RidingStatus{Steps: 488, Scene: game.CLIENT_SCENE_BATTLE, CompletedTurns: 7}
+	view := &ridingStepsView{
+		container: widget.NewLabel(""),
+		status:    widget.NewRichText(),
+		read:      func(win.HWND) (game.RidingStatus, error) { return sample, nil },
+		rounds:    make(map[win.HWND]ridingRoundState),
+		targets:   map[win.HWND]string{1: "Alpha"},
+	}
+	view.update()
+	if view.text != "Turn 7\nRide Alpha: 138" {
+		t.Fatalf("battle display = %q", view.text)
+	}
+
+	sample.Scene = game.CLIENT_SCENE_MAP
+	view.update()
+	if view.text != "" {
+		t.Fatalf("map display without attachment = %q, want hidden", view.text)
+	}
+
+	sample.HasRidingAttachment = true
+	view.update()
+	if view.text != "Ride Alpha: 138" {
+		t.Fatalf("map display after attachment returns = %q, want Ride Alpha: 138", view.text)
+	}
+
+	sample.Steps = 350
+	view.update()
+	if view.text != "Ride Alpha: 0" {
+		t.Fatalf("map display with zero adjusted steps = %q, want Ride Alpha: 0", view.text)
+	}
+
+	sample.Scene = 0
+	sample.HasRidingAttachment = false
+	view.update()
+	if view.text != "" {
+		t.Fatalf("display outside map and battle = %q, want hidden", view.text)
 	}
 }
 

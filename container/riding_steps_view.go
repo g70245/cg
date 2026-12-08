@@ -182,7 +182,8 @@ func (view *ridingStepsView) update() {
 		if turn == "" && state.inBattle {
 			turn = fmt.Sprintf("Turn %d", state.completedTurns)
 		}
-		if sample.Steps != 0 {
+		mountedOnMap := sample.Scene == game.CLIENT_SCENE_MAP && sample.HasRidingAttachment
+		if sample.Steps != 0 && (sample.Scene == game.CLIENT_SCENE_BATTLE || mountedOnMap) {
 			values = append(values, fmt.Sprintf("%s: %d", target.alias, steps))
 		}
 	}

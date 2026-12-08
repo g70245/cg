@@ -42,7 +42,7 @@ func TestBattleGroupViewCompactModeKeepsSwitchAndRestoreButtons(t *testing.T) {
 	steps := new(atomic.Uint32)
 	steps.Store(480)
 	ridingSteps := newRidingStepsViewWith(testGames, testGames, func(win.HWND) (game.RidingStatus, error) {
-		return game.RidingStatus{Steps: steps.Load()}, nil
+		return game.RidingStatus{Steps: steps.Load(), Scene: game.CLIENT_SCENE_MAP, HasRidingAttachment: true}, nil
 	}, time.Hour)
 	waitForRidingStepsText(t, ridingSteps, "Ride 1: 480")
 	view := newBattleGroupView(menu, navigation, ridingSteps, fynecontainer.NewVBox(widget.NewLabel("Worker settings")))
