@@ -48,7 +48,7 @@ func TestDecodeRidingStepsRejectsShortData(t *testing.T) {
 	}
 }
 
-func TestReadRidingStatusChecksLocalAttachmentOnReadyMap(t *testing.T) {
+func TestReadRidingStatusChecksLocalAttachmentOnMapScene(t *testing.T) {
 	const LOCAL_ACTOR = 0x10000
 	const ACTOR_CONTEXT = 0x20000
 	const RIDING_ATTACHMENT = 0x30000
@@ -64,8 +64,9 @@ func TestReadRidingStatusChecksLocalAttachmentOnReadyMap(t *testing.T) {
 	}{
 		{"dismounted with residual steps", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, 0, 0, 1},
 		{"mounted", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, RIDING_ATTACHMENT, 720, 1},
-		{"actor unavailable", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, 0, 0, 720, 1},
-		{"map transition", CLIENT_SCENE_MAP, 2, 0, 0, 720, 0},
+		{"actor unavailable", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, 0, 0, 0, 1},
+		{"map transition without mount", CLIENT_SCENE_MAP, 2, 0, 0, 0, 1},
+		{"mounted during map transition", CLIENT_SCENE_MAP, 2, LOCAL_ACTOR, RIDING_ATTACHMENT, 720, 1},
 		{"battle", CLIENT_SCENE_BATTLE, 4, 0, 0, 720, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

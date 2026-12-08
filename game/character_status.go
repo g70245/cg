@@ -77,10 +77,6 @@ func readRidingStatus(read internal.MemoryReader) (RidingStatus, error) {
 		if err != nil {
 			return RidingStatus{}, err
 		}
-		steps, err := read(MEMORY_RIDING_REMAINING_STEPS, RIDING_STEPS_SIZE)
-		if err != nil {
-			return RidingStatus{}, err
-		}
 		round, err := read(MEMORY_BATTLE_ROUND, ROUND_PENDING_OFFSET+UINT32_MEMORY_SIZE)
 		if err != nil {
 			return RidingStatus{}, err
@@ -88,12 +84,18 @@ func readRidingStatus(read internal.MemoryReader) (RidingStatus, error) {
 
 		sceneID := binary.LittleEndian.Uint32(scene)
 		subScene := binary.LittleEndian.Uint32(scene[MEMORY_CLIENT_SUB_SCENE_OFFSET:])
-		remaining := binary.LittleEndian.Uint32(steps)
-		if sceneID == CLIENT_SCENE_MAP && subScene == CLIENT_SUB_SCENE_MAP_READY && remaining > 0 {
-			remaining, err = readMapRidingSteps(read, remaining)
+		var remaining uint32
+		if sceneID == CLIENT_SCENE_MAP {
+			remaining, err = readMapRidingSteps(read)
 			if err != nil {
 				return RidingStatus{}, err
 			}
+		} else {
+			steps, err := read(MEMORY_RIDING_REMAINING_STEPS, RIDING_STEPS_SIZE)
+			if err != nil {
+				return RidingStatus{}, err
+			}
+			remaining = binary.LittleEndian.Uint32(steps)
 		}
 
 		currentScene, err := read(MEMORY_CLIENT_SCENE, SCENE_SIZE)
@@ -114,7 +116,7 @@ func readRidingStatus(read internal.MemoryReader) (RidingStatus, error) {
 	return RidingStatus{}, fmt.Errorf("scene changed during sample")
 }
 
-func readMapRidingSteps(read internal.MemoryReader, steps uint32) (uint32, error) {
+func readMapRidingSteps(read internal.MemoryReader) (uint32, error) {
 	readPointer := func(address uint32) (uint32, error) {
 		data, err := read(address, UINT32_MEMORY_SIZE)
 		if err != nil {
@@ -123,12 +125,18 @@ func readMapRidingSteps(read internal.MemoryReader, steps uint32) (uint32, error
 		return binary.LittleEndian.Uint32(data), nil
 	}
 	actor, err := readPointer(MEMORY_LOCAL_ACTOR)
-	if err != nil || actor == 0 {
-		return steps, err
+	if err != nil {
+		return 0, err
+	}
+	if actor == 0 {
+		return 0, nil
 	}
 	context, err := readPointer(actor + MEMORY_ACTOR_CONTEXT_OFFSET)
-	if err != nil || context == 0 {
-		return steps, err
+	if err != nil {
+		return 0, err
+	}
+	if context == 0 {
+		return 0, nil
 	}
 	attachment, err := readPointer(context + MEMORY_RIDING_ATTACHMENT_OFFSET)
 	if err != nil {
@@ -137,7 +145,11 @@ func readMapRidingSteps(read internal.MemoryReader, steps uint32) (uint32, error
 	if attachment == 0 {
 		return 0, nil
 	}
-	return steps, nil
+	steps, err := read(MEMORY_RIDING_REMAINING_STEPS, RIDING_STEPS_SIZE)
+	if err != nil {
+		return 0, err
+	}
+	return binary.LittleEndian.Uint32(steps), nil
 }
 
 func decodeCharacterStatus(data []byte) (CharacterStatus, error) {
