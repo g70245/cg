@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	DURATION_ACTION                    = 120 * time.Millisecond
+	DURATION_ACTION                    = 200 * time.Millisecond
 	DURATION_ACTION_SKILL              = 320 * time.Millisecond
 	DURATION_INVENTORY_CHECKER_WAITING = 400 * time.Millisecond
 	DURATION_NAVIGATION_CURSOR         = 50 * time.Millisecond
