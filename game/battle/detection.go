@@ -190,8 +190,8 @@ func (s *ActionState) searchSingleHealTarget(ratio float32) (*game.CheckTarget, 
 	return &allPlayers[index], true, nil
 }
 
-func findSingleHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, ratio float32) (int, bool) {
-	const criticalHPPercent = 25
+func findSingleHealTarget(formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, ratio float32) (int, bool) {
+	const CRITICAL1_2RCENT = 25
 	lowest := -1
 	lowestCritical := -1
 	lowestCriticalCharacter := -1
@@ -207,7 +207,7 @@ func findSingleHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, r
 		}
 
 		lowest = lowerHPSlot(formation[:], lowest, index)
-		if uint64(ally.CurrentHP)*100 > uint64(ally.MaximumHP)*criticalHPPercent {
+		if uint64(ally.CurrentHP)*100 > uint64(ally.MaximumHP)*CRITICAL1_2RCENT {
 			continue
 		}
 
@@ -253,8 +253,8 @@ func (s *ActionState) countHealthLowerThan(ratio float32) (count int) {
 	return
 }
 
-func readHealFormation(hWnd win.HWND) ([game.BattleAllySlotCount]game.BattleAlly, error) {
-	var formation [game.BattleAllySlotCount]game.BattleAlly
+func readHealFormation(hWnd win.HWND) ([game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, error) {
+	var formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly
 	allies, err := game.ReadBattleAllies(hWnd)
 	if err != nil {
 		return formation, err
@@ -280,9 +280,9 @@ func (s *ActionState) searchTShapedHealTarget(ratio float32) (*game.CheckTarget,
 	return &allPlayers[index], true, nil
 }
 
-func findTShapedHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, ratio float32) (int, bool) {
-	const columns = 5
-	var alive, low [game.BattleAllySlotCount]bool
+func findTShapedHealTarget(formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, ratio float32) (int, bool) {
+	const COLUMNS = 5
+	var alive, low [game.BATTL1_2LL1_2LO1_2OUNT]bool
 	rolesKnown := true
 	for index, ally := range formation {
 		if ally.CurrentHP == 0 || ally.MaximumHP == 0 {
@@ -307,14 +307,14 @@ func findTShapedHealTarget(formation [game.BattleAllySlotCount]game.BattleAlly, 
 			continue
 		}
 
-		row, column := center/columns, center%columns
-		covered := [4]int{center, (1-row)*columns + column}
+		row, column := center/COLUMNS, center%COLUMNS
+		covered := [4]int{center, (1-row)*COLUMNS + column}
 		count := 2
 		if column > 0 {
 			covered[count] = center - 1
 			count++
 		}
-		if column+1 < columns {
+		if column+1 < COLUMNS {
 			covered[count] = center + 1
 			count++
 		}

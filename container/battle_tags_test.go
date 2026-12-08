@@ -19,8 +19,8 @@ func TestTagContainerUsesContentWidth(t *testing.T) {
 	shortTag := newTagContainer(shortText, tagColor)
 	longTag := newTagContainer(longText, tagColor)
 
-	if got := shortTag.MinSize().Width; got < tagMinimumWidth {
-		t.Fatalf("short tag width = %v, want at least %v", got, tagMinimumWidth)
+	if got := shortTag.MinSize().Width; got < TA1_2INIMU1_2IDTH {
+		t.Fatalf("short tag width = %v, want at least %v", got, TA1_2INIMU1_2IDTH)
 	}
 	if got, wantGreaterThan := shortTag.MinSize().Width, canvas.NewText(shortText, color.White).MinSize().Width; got <= wantGreaterThan {
 		t.Fatalf("padded tag width = %v, want greater than text width %v", got, wantGreaterThan)

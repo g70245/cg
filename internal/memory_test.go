@@ -54,8 +54,8 @@ func TestReadMemoryWithManagesProcessHandle(t *testing.T) {
 				},
 				openProcess: func(access uint32, inheritHandle bool, actualProcessID uint32) (win.HWND, error) {
 					events = append(events, "open process")
-					if access != processAllAccess {
-						t.Errorf("OpenProcess() access = %#x, want %#x", access, processAllAccess)
+					if access != PROCES1_2L1_2CCESS {
+						t.Errorf("OpenProcess() access = %#x, want %#x", access, PROCES1_2L1_2CCESS)
 					}
 					if inheritHandle {
 						t.Error("OpenProcess() inherited handle, want false")

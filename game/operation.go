@@ -12,8 +12,8 @@ const (
 	DURATION_ACTION                    = 200 * time.Millisecond
 	DURATION_ACTION_SKILL              = 320 * time.Millisecond
 	DURATION_INVENTORY_CHECKER_WAITING = 400 * time.Millisecond
-	durationNavigationCursor           = 50 * time.Millisecond
-	durationNavigationClick            = 30 * time.Millisecond
+	DURATIO1_2AVIGATIO1_2URSOR         = 50 * time.Millisecond
+	DURATIO1_2AVIGATIO1_2LICK          = 30 * time.Millisecond
 )
 
 func CloseAllWindows(hWnd win.HWND) {
@@ -67,15 +67,15 @@ func UseItem(hWnd win.HWND, x, y int32) {
 
 func MoveMapOffset(hWnd win.HWND, deltaEast, deltaSouth int) {
 	x, y := mapStepTarget(deltaEast, deltaSouth)
-	internal.LeftClickWithDuration(hWnd, x, y, durationNavigationCursor, durationNavigationClick)
+	internal.LeftClickWithDuration(hWnd, x, y, DURATIO1_2AVIGATIO1_2URSOR, DURATIO1_2AVIGATIO1_2LICK)
 }
 
 func mapStepTarget(deltaEast, deltaSouth int) (int32, int32) {
 	const (
-		tileHalfWidth  = 32
-		tileHalfHeight = 24
+		TIL1_2AL1_2IDTH  = 32
+		TIL1_2AL1_2EIGHT = 24
 	)
-	x := int32(GAME_WIDTH/2 + tileHalfWidth*(deltaEast+deltaSouth))
-	y := int32(GAME_HEIGHT/2 + tileHalfHeight*(deltaSouth-deltaEast))
+	x := int32(GAME_WIDTH/2 + TIL1_2AL1_2IDTH*(deltaEast+deltaSouth))
+	y := int32(GAME_HEIGHT/2 + TIL1_2AL1_2EIGHT*(deltaSouth-deltaEast))
 	return x, y
 }

@@ -58,8 +58,8 @@ var (
 )
 
 const (
-	flawlessPetMaxRetries    = 5
-	flawlessPetRetryInterval = 50 * time.Millisecond
+	FLAWLES1_2E1_2A1_2ETRIES    = 5
+	FLAWLES1_2E1_2ETR1_2NTERVAL = 50 * time.Millisecond
 )
 
 var flawlessPetColors = []win.COLORREF{
@@ -106,7 +106,7 @@ func (s *ActionState) searchFlawlessPetByCapture(checkTargets []game.CheckTarget
 	}
 
 	captureFailureLogged := false
-	for attempt := 0; attempt < flawlessPetMaxRetries; attempt++ {
+	for attempt := 0; attempt < FLAWLES1_2E1_2A1_2ETRIES; attempt++ {
 		capture, err := internal.CaptureClientArea(s.hWnd, 0, 0, game.GAME_WIDTH, game.GAME_HEIGHT)
 		if err != nil && !captureFailureLogged {
 			log.Printf("# Handle %v cannot capture battle scene for flawless pet detection: %v; using pixel fallback", s.hWnd, err)
@@ -132,8 +132,8 @@ func (s *ActionState) searchFlawlessPetByCapture(checkTargets []game.CheckTarget
 			}
 		}
 
-		if attempt+1 < flawlessPetMaxRetries {
-			time.Sleep(flawlessPetRetryInterval)
+		if attempt+1 < FLAWLES1_2E1_2A1_2ETRIES {
+			time.Sleep(FLAWLES1_2E1_2ETR1_2NTERVAL)
 		}
 	}
 	return false

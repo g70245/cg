@@ -10,10 +10,10 @@ import (
 )
 
 const (
-	uint32MemorySize    = 4
-	BattleAllySlotCount = 10
-	battleActorHPOffset = 0x170
-	battleRoleOffset    = 0xFDC
+	UINT31_2EMOR1_2IZE     = 4
+	BATTL1_2LL1_2LO1_2OUNT = 10
+	BATTL1_2CTOR1_2FSET    = 0x170
+	BATTL1_2OL1_2FFSET     = 0xFDC
 )
 
 type processMemoryReader func(address uint32, size uint) ([]byte, error)
@@ -32,42 +32,42 @@ type BattleAlly struct {
 	Role      BattleAllyRole
 }
 
-func ReadBattleAllies(hWnd win.HWND) ([BattleAllySlotCount]BattleAlly, error) {
+func ReadBattleAllies(hWnd win.HWND) ([BATTL1_2LL1_2LO1_2OUNT]BattleAlly, error) {
 	return readBattleAllies(func(address uint32, size uint) ([]byte, error) {
 		return internal.ReadMemoryAtAddress(hWnd, address, size)
 	})
 }
 
-func readBattleAllies(readMemory processMemoryReader) ([BattleAllySlotCount]BattleAlly, error) {
-	var allies [BattleAllySlotCount]BattleAlly
-	actors, err := readBattleActors(readMemory, 0, BattleAllySlotCount)
+func readBattleAllies(readMemory processMemoryReader) ([BATTL1_2LL1_2LO1_2OUNT]BattleAlly, error) {
+	var allies [BATTL1_2LL1_2LO1_2OUNT]BattleAlly
+	actors, err := readBattleActors(readMemory, 0, BATTL1_2LL1_2LO1_2OUNT)
 	if err != nil {
 		return allies, fmt.Errorf("read allied actor table: %w", err)
 	}
 
-	const hpOffset = battleActorHPOffset - MEMORY_ACTOR_CONTEXT_OFFSET
-	const actorSize = hpOffset + 2*xorValueSize
+	const H1_2FFSET = BATTL1_2CTOR1_2FSET - MEMORY_ACTOR_CONTEXT_OFFSET
+	const ACTO1_2IZE = H1_2FFSET + 2*XOR_VALUE_SIZE
 	for slot, actor := range actors {
 		if actor == 0 {
 			continue
 		}
-		data, err := readMemory(actor+MEMORY_ACTOR_CONTEXT_OFFSET, actorSize)
-		if err != nil || len(data) < actorSize {
+		data, err := readMemory(actor+MEMORY_ACTOR_CONTEXT_OFFSET, ACTO1_2IZE)
+		if err != nil || len(data) < ACTO1_2IZE {
 			continue
 		}
 
 		ally := &allies[slot]
-		ally.CurrentHP = decodeXORValue(data[hpOffset : hpOffset+xorValueSize])
-		ally.MaximumHP = decodeXORValue(data[hpOffset+xorValueSize : actorSize])
+		ally.CurrentHP = decodeXORValue(data[H1_2FFSET : H1_2FFSET+XOR_VALUE_SIZE])
+		ally.MaximumHP = decodeXORValue(data[H1_2FFSET+XOR_VALUE_SIZE : ACTO1_2IZE])
 		if ally.CurrentHP == 0 || ally.MaximumHP == 0 {
 			continue
 		}
 
-		context := binary.LittleEndian.Uint32(data[:uint32MemorySize])
+		context := binary.LittleEndian.Uint32(data[:UINT31_2EMOR1_2IZE])
 		if context == 0 {
 			continue
 		}
-		observedRole, err := readBattleUint32(readMemory, context+battleRoleOffset)
+		observedRole, err := readBattleUint32(readMemory, context+BATTL1_2OL1_2FFSET)
 		if err != nil {
 			continue
 		}
@@ -100,12 +100,12 @@ func readLivingBattleEnemySlots(readMemory processMemoryReader) ([BATTLE_ENEMY_S
 		if actor == 0 {
 			continue
 		}
-		data, err := readMemory(actor+battleActorHPOffset, xorValueSize)
+		data, err := readMemory(actor+BATTL1_2CTOR1_2FSET, XOR_VALUE_SIZE)
 		if err != nil {
 			return [BATTLE_ENEMY_SLOT_COUNT]bool{}, fmt.Errorf("read enemy slot %d HP: %w", BATTLE_ENEMY_SLOT_START+index, err)
 		}
-		if len(data) < xorValueSize {
-			return [BATTLE_ENEMY_SLOT_COUNT]bool{}, fmt.Errorf("read enemy slot %d HP: got %d bytes, want %d", BATTLE_ENEMY_SLOT_START+index, len(data), xorValueSize)
+		if len(data) < XOR_VALUE_SIZE {
+			return [BATTLE_ENEMY_SLOT_COUNT]bool{}, fmt.Errorf("read enemy slot %d HP: got %d bytes, want %d", BATTLE_ENEMY_SLOT_START+index, len(data), XOR_VALUE_SIZE)
 		}
 		living[index] = decodeXORValue(data) > 0
 	}
@@ -121,8 +121,8 @@ func readBattleEnemyActors(readMemory processMemoryReader) ([]uint32, error) {
 }
 
 func readBattleActors(readMemory processMemoryReader, firstSlot, slotCount int) ([]uint32, error) {
-	actorTableAddress := uint32(MEMORY_BATTLE_ACTOR_TABLE + firstSlot*uint32MemorySize)
-	actorTableSize := uint(slotCount * uint32MemorySize)
+	actorTableAddress := uint32(MEMORY_BATTLE_ACTOR_TABLE + firstSlot*UINT31_2EMOR1_2IZE)
+	actorTableSize := uint(slotCount * UINT31_2EMOR1_2IZE)
 	actorTable, err := readMemory(actorTableAddress, actorTableSize)
 	if err != nil {
 		return nil, err
@@ -133,18 +133,18 @@ func readBattleActors(readMemory processMemoryReader, firstSlot, slotCount int) 
 
 	actors := make([]uint32, slotCount)
 	for index := range actors {
-		actors[index] = binary.LittleEndian.Uint32(actorTable[index*uint32MemorySize:])
+		actors[index] = binary.LittleEndian.Uint32(actorTable[index*UINT31_2EMOR1_2IZE:])
 	}
 	return actors, nil
 }
 
 func readBattleUint32(readMemory processMemoryReader, address uint32) (uint32, error) {
-	data, err := readMemory(address, uint32MemorySize)
+	data, err := readMemory(address, UINT31_2EMOR1_2IZE)
 	if err != nil {
 		return 0, err
 	}
-	if len(data) < uint32MemorySize {
-		return 0, fmt.Errorf("got %d bytes, want %d", len(data), uint32MemorySize)
+	if len(data) < UINT31_2EMOR1_2IZE {
+		return 0, fmt.Errorf("got %d bytes, want %d", len(data), UINT31_2EMOR1_2IZE)
 	}
 	return binary.LittleEndian.Uint32(data), nil
 }

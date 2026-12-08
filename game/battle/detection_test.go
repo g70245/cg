@@ -91,7 +91,7 @@ func TestFindSingleHealTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var formation [game.BattleAllySlotCount]game.BattleAlly
+			var formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly
 			copy(formation[:], tt.allies)
 			got, found := findSingleHealTarget(formation, tt.threshold)
 			if got != tt.want || found != (tt.want >= 0) {
@@ -144,7 +144,7 @@ func TestFindTShapedHealTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var formation [game.BattleAllySlotCount]game.BattleAlly
+			var formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly
 			for index, ally := range tt.slots {
 				formation[index] = ally
 			}

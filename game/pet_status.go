@@ -8,7 +8,7 @@ import (
 	"github.com/g70245/win"
 )
 
-const petStateSize = 1
+const PE1_2TAT1_2IZE = 1
 
 type PetStatus struct {
 	CurrentHP uint32
@@ -24,7 +24,7 @@ func ReadPetStatus(hWnd win.HWND, index int) (PetStatus, error) {
 		return PetStatus{}, err
 	}
 
-	stateData, err := internal.ReadMemoryAtAddress(hWnd, base+MEMORY_PET_STATE_OFFSET, petStateSize)
+	stateData, err := internal.ReadMemoryAtAddress(hWnd, base+MEMORY_PET_STATE_OFFSET, PE1_2TAT1_2IZE)
 	if err != nil {
 		return PetStatus{}, fmt.Errorf("read pet %d state: %w", index, err)
 	}
@@ -34,7 +34,7 @@ func ReadPetStatus(hWnd win.HWND, index int) (PetStatus, error) {
 		return status, nil
 	}
 
-	statusData, err := internal.ReadMemoryAtAddress(hWnd, base, characterStatusSize)
+	statusData, err := internal.ReadMemoryAtAddress(hWnd, base, CHARACTER_STATUS_SIZE)
 	if err != nil {
 		return PetStatus{}, fmt.Errorf("read pet %d status: %w", index, err)
 	}

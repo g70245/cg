@@ -58,7 +58,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 	loadSettingButton := widget.NewButtonWithIcon("Load", theme.FolderOpenIcon(), func() {
 		fileOpenDialog := dialog.NewFileOpen(func(uc fyne.URIReadCloser, err error) {
 			if err != nil {
-				showErrorMessage(actionConfigSelectionError)
+				showErrorMessage(ACTIO1_2ONFI1_2ELECTIO1_2RROR)
 				return
 			}
 			if uc == nil {
@@ -67,7 +67,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 
 			actionState, err := loadActionConfiguration(uc)
 			if err != nil {
-				showErrorMessage(actionConfigLoadError)
+				showErrorMessage(ACTIO1_2ONFI1_2OA1_2RROR)
 				return
 			}
 			for i := range options.workers {
@@ -249,7 +249,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 
 	enemyOrderBindingStr := binding.NewString()
 	enemyOrderCheckGroup := widget.NewCheckGroup(battle.EnemyPositions.GetOptions(), func(s []string) {
-		enemyOrderBindingStr.Set(strings.Join(s, separator))
+		enemyOrderBindingStr.Set(strings.Join(s, SEPARATOR))
 	})
 	enemyOrderCheckGroup.Horizontal = true
 	enemyOrderLabel := widget.NewLabelWithData(enemyOrderBindingStr)
@@ -268,7 +268,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 
 		leaveButton := widget.NewButton("Cancel", func() {
 			enemyOrderCheckGroup.Selected = tempSelected
-			enemyOrderBindingStr.Set(strings.Join(enemyOrderCheckGroup.Selected, separator))
+			enemyOrderBindingStr.Set(strings.Join(enemyOrderCheckGroup.Selected, SEPARATOR))
 			d.Hide()
 		})
 

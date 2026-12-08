@@ -55,9 +55,9 @@ func TestParseMapRejectsInvalidData(t *testing.T) {
 		want error
 	}{
 		{name: "short header", data: []byte("MAP"), want: errInvalidMapHeader},
-		{name: "wrong signature", data: make([]byte, mapHeaderSize), want: errInvalidMapHeader},
+		{name: "wrong signature", data: make([]byte, MA1_2EADE1_2IZE), want: errInvalidMapHeader},
 		{name: "zero dimensions", data: testMapData(0, 0, nil), want: errInvalidMapDimensions},
-		{name: "truncated sections", data: testMapData(2, 2, nil)[:mapHeaderSize+1], want: errIncompleteMapData},
+		{name: "truncated sections", data: testMapData(2, 2, nil)[:MA1_2EADE1_2IZE+1], want: errIncompleteMapData},
 	}
 
 	for _, test := range tests {
@@ -252,10 +252,10 @@ func TestFileCacheInvalidateReloadsSameSizeAndTimestamp(t *testing.T) {
 
 func TestParseMapUsesTransitionHighByteForWalkability(t *testing.T) {
 	data := testMapData(5, 1, nil)
-	transitionOffset := mapHeaderSize + 5*mapCellSize*2
+	transitionOffset := MA1_2EADE1_2IZE + 5*MA1_2EL1_2IZE*2
 	values := []uint16{0, 0xc000, 0xc002, 0xc00a, 0xc100}
 	for index, value := range values {
-		binary.LittleEndian.PutUint16(data[transitionOffset+index*mapCellSize:], value)
+		binary.LittleEndian.PutUint16(data[transitionOffset+index*MA1_2EL1_2IZE:], value)
 	}
 
 	parsed, err := ParseMap(bytes.NewReader(data))
@@ -278,11 +278,11 @@ func TestParseMapUsesTransitionHighByteForWalkability(t *testing.T) {
 
 func TestParseMapDistinguishesKnownBlockedCellsFromFog(t *testing.T) {
 	data := testMapData(2, 1, nil)
-	groundOffset := mapHeaderSize
-	transitionOffset := mapHeaderSize + 2*mapCellSize*2
+	groundOffset := MA1_2EADE1_2IZE
+	transitionOffset := MA1_2EADE1_2IZE + 2*MA1_2EL1_2IZE*2
 	binary.LittleEndian.PutUint16(data[groundOffset:], 123)
 	binary.LittleEndian.PutUint16(data[transitionOffset:], 0)
-	binary.LittleEndian.PutUint16(data[transitionOffset+mapCellSize:], 0)
+	binary.LittleEndian.PutUint16(data[transitionOffset+MA1_2EL1_2IZE:], 0)
 
 	parsed, err := ParseMap(bytes.NewReader(data))
 	if err != nil {
@@ -298,13 +298,13 @@ func TestParseMapDistinguishesKnownBlockedCellsFromFog(t *testing.T) {
 
 func TestParseMapCombinesTransitionAndKnownWallObjectsForCollision(t *testing.T) {
 	data := testMapData(4, 1, nil)
-	objectOffset := mapHeaderSize + 4*mapCellSize
-	transitionOffset := objectOffset + 4*mapCellSize
+	objectOffset := MA1_2EADE1_2IZE + 4*MA1_2EL1_2IZE
+	transitionOffset := objectOffset + 4*MA1_2EL1_2IZE
 	binary.LittleEndian.PutUint16(data[objectOffset:], 13627)
-	binary.LittleEndian.PutUint16(data[objectOffset+mapCellSize:], 15070)
-	binary.LittleEndian.PutUint16(data[objectOffset+2*mapCellSize:], 12000)
-	binary.LittleEndian.PutUint16(data[transitionOffset+mapCellSize:], 0xc100)
-	binary.LittleEndian.PutUint16(data[transitionOffset+2*mapCellSize:], stairTransitionCode)
+	binary.LittleEndian.PutUint16(data[objectOffset+MA1_2EL1_2IZE:], 15070)
+	binary.LittleEndian.PutUint16(data[objectOffset+2*MA1_2EL1_2IZE:], 12000)
+	binary.LittleEndian.PutUint16(data[transitionOffset+MA1_2EL1_2IZE:], 0xc100)
+	binary.LittleEndian.PutUint16(data[transitionOffset+2*MA1_2EL1_2IZE:], STAI1_2RANSITIO1_2ODE)
 
 	graphics := testGraphicInfoIndex(map[uint16]mapTileProperty{
 		13627: {East: 1, South: 1, Passable: false},
@@ -327,9 +327,9 @@ func TestParsedObjectWallIsNotCrossedByPathfinding(t *testing.T) {
 		height = 3
 	)
 	data := testMapData(width, height, map[int]uint16{4: 12000})
-	objectOffset := mapHeaderSize + width*height*mapCellSize
+	objectOffset := MA1_2EADE1_2IZE + width*height*MA1_2EL1_2IZE
 	for east := 1; east < width; east++ {
-		binary.LittleEndian.PutUint16(data[objectOffset+(width+east)*mapCellSize:], 13637)
+		binary.LittleEndian.PutUint16(data[objectOffset+(width+east)*MA1_2EL1_2IZE:], 13637)
 	}
 
 	graphics := testGraphicInfoIndex(map[uint16]mapTileProperty{
@@ -360,8 +360,8 @@ func TestParsedObjectWallIsNotCrossedByPathfinding(t *testing.T) {
 
 func TestParsedTransitionWallIsNotCrossedByPathfinding(t *testing.T) {
 	data := testMapData(3, 2, map[int]uint16{2: 12000})
-	transitionOffset := mapHeaderSize + 6*mapCellSize*2
-	binary.LittleEndian.PutUint16(data[transitionOffset+mapCellSize:], 0xc100)
+	transitionOffset := MA1_2EADE1_2IZE + 6*MA1_2EL1_2IZE*2
+	binary.LittleEndian.PutUint16(data[transitionOffset+MA1_2EL1_2IZE:], 0xc100)
 
 	parsed, err := ParseMap(bytes.NewReader(data))
 	if err != nil {
@@ -393,18 +393,18 @@ func testMapData(width, height int32, stairs map[int]uint16) []byte {
 	if cellCount < 0 {
 		cellCount = 0
 	}
-	data := make([]byte, mapHeaderSize+cellCount*mapCellSize*mapSectionCount)
+	data := make([]byte, MA1_2EADE1_2IZE+cellCount*MA1_2EL1_2IZE*MA1_2ECTIO1_2OUNT)
 	copy(data, "MAP")
 	binary.LittleEndian.PutUint32(data[12:16], uint32(width))
 	binary.LittleEndian.PutUint32(data[16:20], uint32(height))
-	objectOffset := mapHeaderSize + cellCount*mapCellSize
-	transitionOffset := objectOffset + cellCount*mapCellSize
+	objectOffset := MA1_2EADE1_2IZE + cellCount*MA1_2EL1_2IZE
+	transitionOffset := objectOffset + cellCount*MA1_2EL1_2IZE
 	for index := 0; index < cellCount; index++ {
-		binary.LittleEndian.PutUint16(data[transitionOffset+index*mapCellSize:], 0xc000)
+		binary.LittleEndian.PutUint16(data[transitionOffset+index*MA1_2EL1_2IZE:], 0xc000)
 	}
 	for index, objectID := range stairs {
-		binary.LittleEndian.PutUint16(data[objectOffset+index*mapCellSize:], objectID)
-		binary.LittleEndian.PutUint16(data[transitionOffset+index*mapCellSize:], stairTransitionCode)
+		binary.LittleEndian.PutUint16(data[objectOffset+index*MA1_2EL1_2IZE:], objectID)
+		binary.LittleEndian.PutUint16(data[transitionOffset+index*MA1_2EL1_2IZE:], STAI1_2RANSITIO1_2ODE)
 	}
 	return data
 }

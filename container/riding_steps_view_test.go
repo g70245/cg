@@ -100,9 +100,9 @@ func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
 	games := game.Games{"1": 1, "2": 2}
 	view := newRidingStepsViewWith(games, games, func(hWnd win.HWND) (game.RidingStatus, error) {
 		if hWnd == 1 {
-			return game.RidingStatus{Steps: 480, Scene: game.ClientBattleScene, CompletedTurns: 1}, nil
+			return game.RidingStatus{Steps: 480, Scene: game.CLIENT_SCENE_BATTLE, CompletedTurns: 1}, nil
 		}
-		return game.RidingStatus{Steps: 480, Scene: game.ClientBattleScene, CompletedTurns: 2}, nil
+		return game.RidingStatus{Steps: 480, Scene: game.CLIENT_SCENE_BATTLE, CompletedTurns: 2}, nil
 	}, time.Hour)
 	defer view.close()
 	turnAndRide := "Turn 1\nRide 1: 430, 2: 380"
@@ -112,15 +112,15 @@ func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
 	}
 	for _, segment := range view.status.Segments {
 		style := segment.(*widget.TextSegment).Style
-		if style.Inline || !style.TextStyle.Monospace || style.ColorName != ridingStatusTextColor {
+		if style.Inline || !style.TextStyle.Monospace || style.ColorName != RIDIN1_2TATU1_2EX1_2OLOR {
 			t.Fatalf("status row has unexpected style: %+v", style)
 		}
 	}
 }
 
 func TestRidingRoundState(t *testing.T) {
-	const battle = game.ClientBattleScene
-	const normal = game.ClientMapScene
+	const battle = game.CLIENT_SCENE_BATTLE
+	const normal = game.CLIENT_SCENE_MAP
 	type observation struct {
 		status game.RidingStatus
 		steps  uint32

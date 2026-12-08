@@ -34,10 +34,10 @@ func TestValidateActionID(t *testing.T) {
 	}{
 		{name: "valid lower bound", value: "1", maximum: 3},
 		{name: "valid upper bound", value: "3", maximum: 3},
-		{name: "not a number", value: "abc", maximum: 3, wantErr: invalidActionIDError},
+		{name: "not a number", value: "abc", maximum: 3, wantErr: INVALI1_2CTION1_2ROR},
 		{name: "below range", value: "0", maximum: 3, wantErr: "Action ID must be between 1 and 3."},
 		{name: "above range", value: "4", maximum: 3, wantErr: "Action ID must be between 1 and 3."},
-		{name: "no available ID", value: "1", maximum: 0, wantErr: noAvailableActionIDError},
+		{name: "no available ID", value: "1", maximum: 0, wantErr: N1_2VAILABL1_2CTION1_2ROR},
 	}
 
 	for _, test := range tests {

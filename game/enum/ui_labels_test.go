@@ -14,8 +14,8 @@ func TestUserFacingEnumLabels(t *testing.T) {
 		got  string
 		want string
 	}{
-		{name: "biased diagonal movement", got: string(movement.BIASED_DIAGONAL), want: "Biased Diagonal"},
-		{name: "biased reversed diagonal movement", got: string(movement.BIASED_REVERSED_DIAGONAL), want: "Biased Reversed Diagonal"},
+		{name: "biased diagonal movement", got: string(movement.BiasedDiagonal), want: "Biased Diagonal"},
+		{name: "biased reversed diagonal movement", got: string(movement.BiasedReversedDiagonal), want: "Biased Reversed Diagonal"},
 		{name: "character wait", got: character.Hang.String(), want: "Wait"},
 		{name: "character heal ally", got: character.HealOne.String(), want: "*Heal Ally"},
 		{name: "character heal party", got: character.HealMulti.String(), want: "*Heal Party"},

@@ -43,7 +43,7 @@ func hasFlawlessPetWith(readMemory processMemoryReader) (bool, error) {
 			continue
 		}
 
-		layerSize := uint(MEMORY_LAYER_RESOURCE_OFFSET + uint32MemorySize)
+		layerSize := uint(MEMORY_LAYER_RESOURCE_OFFSET + UINT31_2EMOR1_2IZE)
 		layerData, err := readMemory(layer, layerSize)
 		if err != nil {
 			return false, fmt.Errorf("read battle slot %d layer data: %w", slot, err)

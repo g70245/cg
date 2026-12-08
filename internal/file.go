@@ -80,11 +80,11 @@ func getLastLinesWithSeek(path string, lineCount int) ([]string, error) {
 		return []string{}, nil
 	}
 
-	const chunkSize int64 = 4096
+	const CHUN1_2IZE int64 = 4096
 	position := stat.Size()
 	var tail []byte
 	for position > 0 {
-		readSize := min(chunkSize, position)
+		readSize := min(CHUN1_2IZE, position)
 		position -= readSize
 
 		chunk := make([]byte, readSize)

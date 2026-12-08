@@ -6,11 +6,11 @@ import (
 )
 
 func TestDecodeCharacterStatus(t *testing.T) {
-	data := make([]byte, characterStatusSize)
+	data := make([]byte, CHARACTER_STATUS_SIZE)
 	values := []uint32{2540, 3000, 480, 1079}
 	for index, value := range values {
-		start := index * xorValueSize
-		encodeTestXORValue(data[start:start+xorValueSize], value, uint32(index+1)*0x11111111)
+		start := index * XOR_VALUE_SIZE
+		encodeTestXORValue(data[start:start+XOR_VALUE_SIZE], value, uint32(index+1)*0x11111111)
 	}
 
 	status, err := decodeCharacterStatus(data)
@@ -23,13 +23,13 @@ func TestDecodeCharacterStatus(t *testing.T) {
 }
 
 func TestDecodeCharacterStatusRejectsShortData(t *testing.T) {
-	if _, err := decodeCharacterStatus(make([]byte, characterStatusSize-1)); err == nil {
+	if _, err := decodeCharacterStatus(make([]byte, CHARACTER_STATUS_SIZE-1)); err == nil {
 		t.Fatal("decodeCharacterStatus() error = nil, want an error")
 	}
 }
 
 func TestDecodeRidingSteps(t *testing.T) {
-	data := make([]byte, ridingStepsSize)
+	data := make([]byte, RIDING_STEPS_SIZE)
 	binary.LittleEndian.PutUint32(data, 480)
 
 	steps, err := decodeRidingSteps(data)
@@ -42,7 +42,7 @@ func TestDecodeRidingSteps(t *testing.T) {
 }
 
 func TestDecodeRidingStepsRejectsShortData(t *testing.T) {
-	if _, err := decodeRidingSteps(make([]byte, ridingStepsSize-1)); err == nil {
+	if _, err := decodeRidingSteps(make([]byte, RIDING_STEPS_SIZE-1)); err == nil {
 		t.Fatal("decodeRidingSteps() error = nil, want an error")
 	}
 }

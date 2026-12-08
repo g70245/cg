@@ -135,7 +135,7 @@ func TestWorkerConcurrentConfigurationAccess(t *testing.T) {
 		waitGroup.Add(2)
 		go func() {
 			defer waitGroup.Done()
-			worker.SetMovementMode(movement.DIAGONAL)
+			worker.SetMovementMode(movement.Diagonal)
 			worker.SetCustomEnemyOrder([]string{fmt.Sprintf("T%d", i%5+1)})
 			worker.UpdateActionState(func(actionState *ActionState) {
 				actionState.ClearCharacterActions()

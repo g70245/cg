@@ -23,7 +23,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-const separator = "    "
+const SEPARATOR = "    "
 
 type gameWidgeOptions struct {
 	games            game.Games
@@ -83,14 +83,14 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 
 		enemyOrderBindingStr := binding.NewString()
 		enemyOrderCheckGroup := widget.NewCheckGroup(battle.EnemyPositions.GetOptions(), func(s []string) {
-			enemyOrderBindingStr.Set(strings.Join(s, separator))
+			enemyOrderBindingStr.Set(strings.Join(s, SEPARATOR))
 		})
 		enemyOrderCheckGroup.Horizontal = true
 		enemyOrderLabel := widget.NewLabelWithData(enemyOrderBindingStr)
 		enemyOrderButton := widget.NewButtonWithIcon("Target Priority", theme.SearchIcon(), func() {
 			order := worker.CustomEnemyOrder()
 			enemyOrderCheckGroup.Selected = order
-			enemyOrderBindingStr.Set(strings.Join(order, separator))
+			enemyOrderBindingStr.Set(strings.Join(order, SEPARATOR))
 
 			d := dialog.NewCustom("Target Priority", "Apply", container.NewVBox(enemyOrderCheckGroup, enemyOrderLabel), window)
 			d.SetOnClosed(func() {
@@ -716,7 +716,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 		loadSettingButton := widget.NewButtonWithIcon("Load", theme.FolderOpenIcon(), func() {
 			fileOpenDialog := dialog.NewFileOpen(func(uc fyne.URIReadCloser, err error) {
 				if err != nil {
-					showErrorMessage(actionConfigSelectionError)
+					showErrorMessage(ACTIO1_2ONFI1_2ELECTIO1_2RROR)
 					return
 				}
 				if uc == nil {
@@ -725,7 +725,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 
 				actionState, err := loadActionConfiguration(uc)
 				if err != nil {
-					showErrorMessage(actionConfigLoadError)
+					showErrorMessage(ACTIO1_2ONFI1_2OA1_2RROR)
 					return
 				}
 				worker.ReplaceActionState(actionState)
@@ -742,7 +742,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 		saveSettingButton := widget.NewButtonWithIcon("Save", theme.DownloadIcon(), func() {
 			fileSaveDialog := dialog.NewFileSave(func(uc fyne.URIWriteCloser, err error) {
 				if err != nil {
-					showErrorMessage(actionConfigDestinationError)
+					showErrorMessage(ACTIO1_2ONFI1_2ESTINATIO1_2RROR)
 					return
 				}
 				if uc == nil {
@@ -750,7 +750,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 				}
 
 				if err := saveActionConfiguration(uc, worker.ActionStateSnapshot()); err != nil {
-					showErrorMessage(actionConfigSaveError)
+					showErrorMessage(ACTIO1_2ONFI1_2AV1_2RROR)
 				}
 			}, window)
 			listableURI, _ := storage.ListerForURI(storage.NewFileURI(r.actionDir + `\actions`))

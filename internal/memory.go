@@ -14,7 +14,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-const processAllAccess = 0x1F0FFF
+const PROCES1_2L1_2CCESS = 0x1F0FFF
 
 type memoryOperations struct {
 	getWindowThreadProcessID func(win.HWND, *uint32) uint32
@@ -139,7 +139,7 @@ func readMemoryWith(operations memoryOperations, hWnd win.HWND, lpBaseAddress ui
 	processID := new(uint32)
 	operations.getWindowThreadProcessID(hWnd, processID)
 
-	readMemoryHandle, _ := operations.openProcess(processAllAccess, false, *processID)
+	readMemoryHandle, _ := operations.openProcess(PROCES1_2L1_2CCESS, false, *processID)
 	if readMemoryHandle == 0 {
 		return make([]byte, size)
 	}

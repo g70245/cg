@@ -15,12 +15,12 @@ import (
 )
 
 const (
-	graphicInfoRecordSize  = 40
-	graphicInfoEastOffset  = 28
-	graphicInfoSouthOffset = 29
-	graphicInfoFlagOffset  = 30
-	graphicInfoMapIDOffset = 36
-	maxMapTileID           = 1<<16 - 1
+	GRAPHI1_2NF1_2ECOR1_2IZE  = 40
+	GRAPHI1_2NF1_2AS1_2FFSET  = 28
+	GRAPHI1_2NF1_2OUT1_2FFSET = 29
+	GRAPHI1_2NF1_2LA1_2FFSET  = 30
+	GRAPHI1_2NF1_2AP1_2FSET   = 36
+	MA1_2A1_2IL1_2D           = 1<<16 - 1
 )
 
 var errGraphicInfoUnavailable = errors.New("graphic map metadata is unavailable")
@@ -41,20 +41,20 @@ func parseGraphicInfo(reader io.Reader) (*graphicInfoIndex, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read graphic map metadata: %w", err)
 	}
-	if len(data) == 0 || len(data)%graphicInfoRecordSize != 0 {
+	if len(data) == 0 || len(data)%GRAPHI1_2NF1_2ECOR1_2IZE != 0 {
 		return nil, errors.New("invalid graphic map metadata")
 	}
 
-	index := &graphicInfoIndex{tiles: make([]mapTileProperty, maxMapTileID+1)}
-	for offset := 0; offset < len(data); offset += graphicInfoRecordSize {
-		mapID := int64(int32(binary.LittleEndian.Uint32(data[offset+graphicInfoMapIDOffset : offset+graphicInfoMapIDOffset+4])))
-		if mapID < 0 || mapID > maxMapTileID {
+	index := &graphicInfoIndex{tiles: make([]mapTileProperty, MA1_2A1_2IL1_2D+1)}
+	for offset := 0; offset < len(data); offset += GRAPHI1_2NF1_2ECOR1_2IZE {
+		mapID := int64(int32(binary.LittleEndian.Uint32(data[offset+GRAPHI1_2NF1_2AP1_2FSET : offset+GRAPHI1_2NF1_2AP1_2FSET+4])))
+		if mapID < 0 || mapID > MA1_2A1_2IL1_2D {
 			continue
 		}
 		index.tiles[mapID] = mapTileProperty{
-			East:     data[offset+graphicInfoEastOffset],
-			South:    data[offset+graphicInfoSouthOffset],
-			Passable: data[offset+graphicInfoFlagOffset] == 1,
+			East:     data[offset+GRAPHI1_2NF1_2AS1_2FFSET],
+			South:    data[offset+GRAPHI1_2NF1_2OUT1_2FFSET],
+			Passable: data[offset+GRAPHI1_2NF1_2LA1_2FFSET] == 1,
 			Found:    true,
 		}
 	}

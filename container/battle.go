@@ -99,7 +99,7 @@ func newBattleContainer(games game.Games, compactButton *widget.Button, onCompac
 		}
 		currentContent := window.Content()
 		compactSize := currentContent.MinSize()
-		compactSize.Width = fyne.Max(compactSize.Width, compactWindowMinimumWidth)
+		compactSize.Width = fyne.Max(compactSize.Width, COMPAC1_2INDO1_2INIMU1_2IDTH)
 		window.SetContent(currentContent)
 		window.Resize(compactSize)
 	}

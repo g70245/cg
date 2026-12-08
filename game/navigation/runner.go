@@ -8,25 +8,25 @@ import (
 )
 
 const (
-	StatusLoading               = "Loading route data..."
-	StatusMoving                = "Moving"
-	StatusExploring             = "Exploring"
-	StatusPaused                = "Paused for battle"
-	StatusReplanning            = "Replanning"
-	StatusCompleted             = "Maze exit reached"
-	StatusUnavailable           = "Map data unavailable."
-	StatusBlocked               = "Movement blocked"
-	StatusNoExploration         = "No unexplored route"
-	StatusNotInMaze             = "Not in a maze"
-	StatusVerification          = "Verification required"
-	StatusLowMana               = "Low MP"
-	StatusManaCheckFailed       = "MP check failed."
-	defaultPollInterval         = 50 * time.Millisecond
-	defaultVerificationInterval = 500 * time.Millisecond
-	defaultStepTimeout          = 300 * time.Millisecond
-	defaultRetryLimit           = 1
-	defaultSegmentSteps         = 4
-	defaultDiagonalSegmentSteps = 2
+	STATU1_2OADING                 = "Loading route data..."
+	STATU1_2OVING                  = "Moving"
+	STATU1_2XPLORING               = "Exploring"
+	STATU1_2AUSED                  = "Paused for battle"
+	STATU1_2EPLANNING              = "Replanning"
+	STATU1_2OMPLETED               = "Maze exit reached"
+	STATU1_2NAVAILABLE             = "Map data unavailable."
+	STATU1_2LOCKED                 = "Movement blocked"
+	STATU1_21_2XPLORATION          = "No unexplored route"
+	STATU1_2O1_21_2AZE             = "Not in a maze"
+	STATU1_2ERIFICATION            = "Verification required"
+	STATU1_2O1_2ANA                = "Low MP"
+	STATU1_2AN1_2HEC1_2AILED       = "MP check failed."
+	DEFAUL1_2OL1_2NTERVAL          = 50 * time.Millisecond
+	DEFAUL1_2ERIFICATIO1_2NTERVAL  = 500 * time.Millisecond
+	DEFAUL1_2TE1_2IMEOUT           = 300 * time.Millisecond
+	DEFAUL1_2ETR1_2IMIT            = 1
+	DEFAUL1_2EGMEN1_2TEPS          = 4
+	DEFAUL1_2IAGONA1_2EGMEN1_2TEPS = 2
 )
 
 var (
@@ -161,26 +161,26 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 	}
 	interval := runner.PollInterval
 	if interval <= 0 {
-		interval = defaultPollInterval
+		interval = DEFAUL1_2OL1_2NTERVAL
 	}
 	stepTimeout := runner.StepTimeout
 	if stepTimeout <= 0 {
-		stepTimeout = defaultStepTimeout
+		stepTimeout = DEFAUL1_2TE1_2IMEOUT
 	}
 	retryLimit := runner.RetryLimit
 	if retryLimit <= 0 {
-		retryLimit = defaultRetryLimit
+		retryLimit = DEFAUL1_2ETR1_2IMIT
 	}
 	segmentSteps := runner.SegmentSteps
 	if segmentSteps <= 0 {
-		segmentSteps = defaultSegmentSteps
+		segmentSteps = DEFAUL1_2EGMEN1_2TEPS
 	}
 	verificationInterval := runner.VerificationInterval
 	if verificationInterval <= 0 {
-		verificationInterval = defaultVerificationInterval
+		verificationInterval = DEFAUL1_2ERIFICATIO1_2NTERVAL
 	}
 
-	report(StatusLoading)
+	report(STATU1_2OADING)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	blocked := make(map[Point]bool)
@@ -236,7 +236,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		if runner.VerificationTriggered != nil && (lastVerificationCheck.IsZero() || now.Sub(lastVerificationCheck) >= verificationInterval) {
 			lastVerificationCheck = now
 			if runner.VerificationTriggered() {
-				reportStatus(StatusVerification)
+				reportStatus(STATU1_2ERIFICATION)
 				if runner.OnVerification != nil {
 					runner.OnVerification()
 				}
@@ -255,9 +255,9 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 				manaCheckPending = runner.CheckMana != nil
 			}
 			if errors.Is(err, ErrMapUpdating) {
-				reportStatus(StatusLoading)
+				reportStatus(STATU1_2OADING)
 			} else {
-				reportStatus(StatusUnavailable)
+				reportStatus(STATU1_2NAVAILABLE)
 			}
 			continue
 		}
@@ -266,10 +266,10 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 				runner.State.Reset()
 			}
 			if initialized && (snapshot.MapCode != currentCode || snapshot.MapName != currentName) {
-				reportStatus(StatusCompleted)
+				reportStatus(STATU1_2OMPLETED)
 				return nil
 			}
-			reportStatus(StatusNotInMaze)
+			reportStatus(STATU1_2O1_21_2AZE)
 			return nil
 		}
 		if !initialized || snapshot.MapCode != currentCode || snapshot.MapName != currentName {
@@ -300,13 +300,13 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 			if (firstSnapshot || arrivedFromProbe) && entryTransitions[snapshot.Position] && stairPointHasType(snapshot.Map.Stairs, snapshot.Position, targetType) {
 				selectedEntryOverride = map[Point]bool{snapshot.Position: true}
 			}
-			reportStatus(StatusReplanning)
+			reportStatus(STATU1_2EPLANNING)
 		}
 
 		if !runner.CanMove() {
 			movementInterrupted = true
 			manaCheckPending = runner.CheckMana != nil
-			reportStatus(StatusPaused)
+			reportStatus(STATU1_2AUSED)
 			continue
 		}
 
@@ -317,7 +317,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 			// A scene interruption can cancel the click before it reaches its target.
 			if pending != nil && snapshot.Position != pending.target {
 				pending = nil
-				reportStatus(StatusReplanning)
+				reportStatus(STATU1_2EPLANNING)
 			}
 			movementInterrupted = false
 		}
@@ -339,7 +339,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 					delete(failures, pending.target)
 					arrivedTarget = stairPointHasType(snapshot.Map.Stairs, pending.target, targetType)
 					pending = nil
-					reportStatus(StatusReplanning)
+					reportStatus(STATU1_2EPLANNING)
 				} else if pointOnPath(pending.path, snapshot.Position) {
 					pending.lastSettled = snapshot.Position
 				} else {
@@ -347,7 +347,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 						probeInFlight = nil
 					}
 					pending = nil
-					reportStatus(StatusReplanning)
+					reportStatus(STATU1_2EPLANNING)
 				}
 			}
 			if pending != nil {
@@ -366,7 +366,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 					probeInFlight = nil
 				}
 				pending = nil
-				reportStatus(StatusReplanning)
+				reportStatus(STATU1_2EPLANNING)
 			}
 		}
 		if !snapshot.PositionSettled {
@@ -374,7 +374,7 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		}
 		if probeInFlight != nil {
 			if snapshot.Position == probeInFlight.point {
-				reportStatus(StatusMoving)
+				reportStatus(STATU1_2OVING)
 				continue
 			}
 			probeInFlight = nil
@@ -441,13 +441,13 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 					completedFrontiers = make(map[Point]bool)
 					heading = Point{}
 					recoveryUsed = true
-					reportStatus(StatusReplanning)
+					reportStatus(STATU1_2EPLANNING)
 					continue
 				}
 				if len(blocked) > 0 {
-					reportStatus(StatusBlocked)
+					reportStatus(STATU1_2LOCKED)
 				} else {
-					reportStatus(StatusNoExploration)
+					reportStatus(STATU1_21_2XPLORATION)
 				}
 				continue
 			}
@@ -455,17 +455,17 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 		if len(path) < 2 {
 			if exploring {
 				completedFrontiers[snapshot.Position] = true
-				reportStatus(StatusExploring)
+				reportStatus(STATU1_2XPLORING)
 			} else if (targetFound && !arrivedTarget) || probeFound {
 				stepOff, ok := targetStepOffPoint(snapshot.Map, snapshot.Position, routeBlocks)
 				if ok {
 					path = []Point{snapshot.Position, stepOff}
 				} else {
-					reportStatus(StatusBlocked)
+					reportStatus(STATU1_2LOCKED)
 					continue
 				}
 			} else {
-				reportStatus(StatusMoving)
+				reportStatus(STATU1_2OVING)
 				continue
 			}
 		}
@@ -485,11 +485,11 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 			default:
 			}
 			if err != nil {
-				reportStatus(StatusManaCheckFailed)
+				reportStatus(STATU1_2AN1_2HEC1_2AILED)
 				return nil
 			}
 			if low {
-				reportStatus(StatusLowMana)
+				reportStatus(STATU1_2O1_2ANA)
 				if runner.OnLowMana != nil {
 					runner.OnLowMana()
 				}
@@ -519,17 +519,17 @@ func (runner Runner) Run(cancel <-chan struct{}, targetType StairType, report fu
 			probe:        probe,
 		}
 		if exploring {
-			reportStatus(StatusExploring)
+			reportStatus(STATU1_2XPLORING)
 		} else {
-			reportStatus(StatusMoving)
+			reportStatus(STATU1_2OVING)
 		}
 	}
 }
 
 func buildSegment(data MapData, path []Point, maxSteps int) (Point, Point, []Point) {
 	direction := Point{East: path[1].East - path[0].East, South: path[1].South - path[0].South}
-	if direction.East != 0 && direction.South != 0 && maxSteps > defaultDiagonalSegmentSteps {
-		maxSteps = defaultDiagonalSegmentSteps
+	if direction.East != 0 && direction.South != 0 && maxSteps > DEFAUL1_2IAGONA1_2EGMEN1_2TEPS {
+		maxSteps = DEFAUL1_2IAGONA1_2EGMEN1_2TEPS
 	}
 	end := 1
 	for end+1 < len(path) && end < maxSteps {

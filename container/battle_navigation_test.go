@@ -56,11 +56,11 @@ func TestNavigationListsNPCsAfterRoutesAndRemembersFloors(t *testing.T) {
 	}
 	segment := row.Segments[0].(*widget.TextSegment)
 	view.routeList.UpdateItem(0, row)
-	if segment.Text != want[0] || !segment.Style.TextStyle.Symbol || segment.Style.TextStyle.Monospace || segment.Style.ColorName != navigationStairTextColor {
+	if segment.Text != want[0] || !segment.Style.TextStyle.Symbol || segment.Style.TextStyle.Monospace || segment.Style.ColorName != NAVIGATIO1_2TAI1_2EX1_2OLOR {
 		t.Fatalf("whole stair row has unexpected text or style: %+v", segment)
 	}
 	view.routeList.UpdateItem(1, row)
-	if segment.Text != want[1] || !segment.Style.TextStyle.Monospace || segment.Style.TextStyle.Symbol || segment.Style.ColorName != navigationNPCTextColor {
+	if segment.Text != want[1] || !segment.Style.TextStyle.Monospace || segment.Style.TextStyle.Symbol || segment.Style.ColorName != NAVIGATION1_2X1_2OLOR {
 		t.Fatalf("recycled NPC row has unexpected text or style: %+v", segment)
 	}
 
@@ -163,7 +163,7 @@ func TestNavigationListsNPCsAfterRoutesAndRemembersFloors(t *testing.T) {
 	}
 
 	snapshot.npcFloor = secondFloor
-	view.selectAlias(navigationOffOption)
+	view.selectAlias(NAVIGATIO1_2F1_2PTION)
 	view.selectAlias("Alpha")
 	view.update(cancel)
 	if got, expected := view.routeSnapshot(), []string{want[0], "↑ (34, 20)  NPC 另一樓"}; !reflect.DeepEqual(got, expected) {
@@ -248,7 +248,7 @@ func TestNavigationIsOptInAndFollowsCompactLifecycle(t *testing.T) {
 			}}}, nil
 	}
 
-	if got, want := view.selector.Options, []string{navigationOffOption, "Alpha"}; !reflect.DeepEqual(got, want) {
+	if got, want := view.selector.Options, []string{NAVIGATIO1_2F1_2PTION, "Alpha"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("selector options = %v, want %v", got, want)
 	}
 	if got, want := len(view.container.Objects), len(view.collapsedObjects); got != want {
@@ -315,7 +315,7 @@ func TestNavigationIsOptInAndFollowsCompactLifecycle(t *testing.T) {
 
 	view.setCompact(true)
 	waitForNavigationTest(t, func() bool { return reads.Load() > stoppedAt })
-	view.selectAlias(navigationOffOption)
+	view.selectAlias(NAVIGATIO1_2F1_2PTION)
 	if got, want := len(view.container.Objects), len(view.collapsedObjects); got != want {
 		t.Fatalf("Off object count = %d, want %d", got, want)
 	}
@@ -370,7 +370,7 @@ func TestNavigationMissingAliasResetsToOff(t *testing.T) {
 	waitForNavigationTest(t, func() bool {
 		view.mu.Lock()
 		defer view.mu.Unlock()
-		return view.selected == navigationOffOption
+		return view.selected == NAVIGATIO1_2F1_2PTION
 	})
 	if status, _ := view.status.Get(); status != "Navigation is off." {
 		t.Fatalf("status = %q, want navigation off", status)
@@ -469,11 +469,11 @@ func TestNavigationMapErrorPreservesPosition(t *testing.T) {
 }
 
 func TestRunnerNavigationStatusLeavesMapAvailabilityToUpdater(t *testing.T) {
-	if status := runnerNavigationStatus(navigation.StatusUnavailable); status != "" {
+	if status := runnerNavigationStatus(navigation.STATU1_2NAVAILABLE); status != "" {
 		t.Fatalf("unavailable runner status = %q, want hidden duplicate", status)
 	}
-	if status := runnerNavigationStatus(navigation.StatusExploring); status != navigation.StatusExploring {
-		t.Fatalf("exploring runner status = %q, want %q", status, navigation.StatusExploring)
+	if status := runnerNavigationStatus(navigation.STATU1_2XPLORING); status != navigation.STATU1_2XPLORING {
+		t.Fatalf("exploring runner status = %q, want %q", status, navigation.STATU1_2XPLORING)
 	}
 }
 
@@ -518,7 +518,7 @@ func TestNavigationMovementCanStartAndStopIndependently(t *testing.T) {
 	view.stopBeeper = func() { stoppedAlerts++ }
 	view.setCompact(true)
 	view.selectAlias("Alpha")
-	view.setNavigationStatus(navigation.StatusVerification)
+	view.setNavigationStatus(navigation.STATU1_2ERIFICATION)
 	view.toggleNavigation()
 	if stoppedAlerts != 1 {
 		t.Fatalf("stopped verification alerts = %d, want 1 on Play", stoppedAlerts)
@@ -528,7 +528,7 @@ func TestNavigationMovementCanStartAndStopIndependently(t *testing.T) {
 	}
 	waitForNavigationTest(t, func() bool {
 		status, _ := view.navigationStatus.Get()
-		return status == navigation.StatusPaused
+		return status == navigation.STATU1_2AUSED
 	})
 
 	view.mu.Lock()

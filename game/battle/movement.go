@@ -14,7 +14,7 @@ import (
 )
 
 var (
-	MovementModes = enum.GenericEnum[movement.Mode]{List: []movement.Mode{movement.None, movement.DIAGONAL, movement.REVERSED_DIAGONAL, movement.BIASED_DIAGONAL, movement.BIASED_REVERSED_DIAGONAL, movement.HYBRID_DIAGONAL}}
+	MovementModes = enum.GenericEnum[movement.Mode]{List: []movement.Mode{movement.None, movement.Diagonal, movement.ReversedDiagonal, movement.BiasedDiagonal, movement.BiasedReversedDiagonal, movement.HybridDiagonal}}
 )
 
 const (
@@ -32,15 +32,15 @@ func (s *MovementState) Move() {
 
 	var x, y int32
 	switch s.Mode {
-	case movement.DIAGONAL:
+	case movement.Diagonal:
 		x, y = diagonal(RADIUS, s, false, false)
-	case movement.REVERSED_DIAGONAL:
+	case movement.ReversedDiagonal:
 		x, y = diagonal(RADIUS, s, true, false)
-	case movement.BIASED_DIAGONAL:
+	case movement.BiasedDiagonal:
 		x, y = diagonal(RADIUS, s, false, true)
-	case movement.BIASED_REVERSED_DIAGONAL:
+	case movement.BiasedReversedDiagonal:
 		x, y = diagonal(RADIUS, s, true, true)
-	case movement.HYBRID_DIAGONAL:
+	case movement.HybridDiagonal:
 		x, y = diagonal(RADIUS, s, rand.Intn(2) != 0, true)
 	default:
 		x, y = none()

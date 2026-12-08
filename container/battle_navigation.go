@@ -27,9 +27,9 @@ import (
 )
 
 const (
-	navigationOffOption          = "Navigation Off"
-	navigationAlertMusicReminder = "Select alert music before navigation."
-	navigationUpdateInterval     = 500 * time.Millisecond
+	NAVIGATIO1_2F1_2PTION           = "Navigation Off"
+	NAVIGATIO1_2LER1_2USI1_2EMINDER = "Select alert music before navigation."
+	NAVIGATIO1_2PDAT1_2NTERVAL      = 500 * time.Millisecond
 )
 
 type navigationSnapshot struct {
@@ -125,8 +125,8 @@ func newBattleNavigationView(games, allGames game.Games, gameDir func() string, 
 		games:            games,
 		allGames:         allGames,
 		gameDir:          gameDir,
-		interval:         navigationUpdateInterval,
-		selected:         navigationOffOption,
+		interval:         NAVIGATIO1_2PDAT1_2NTERVAL,
+		selected:         NAVIGATIO1_2F1_2PTION,
 		aliases:          make(map[string]win.HWND),
 		position:         binding.NewString(),
 		status:           binding.NewString(),
@@ -148,12 +148,12 @@ func newBattleNavigationView(games, allGames game.Games, gameDir func() string, 
 	view.beeperReady = utils.Beeper.IsReady
 	view.playBeeper = utils.Beeper.Play
 	view.stopBeeper = utils.Beeper.Stop
-	view.notifyBeeperMissing = func() { notifySetupMessage("Navigation Setup", navigationAlertMusicReminder) }
+	view.notifyBeeperMissing = func() { notifySetupMessage("Navigation Setup", NAVIGATIO1_2LER1_2USI1_2EMINDER) }
 	view.refreshAliases()
 
 	view.selector = widget.NewSelect(view.aliasOptions(), view.selectAlias)
-	view.selector.PlaceHolder = navigationOffOption
-	view.selector.Selected = navigationOffOption
+	view.selector.PlaceHolder = NAVIGATIO1_2F1_2PTION
+	view.selector.Selected = NAVIGATIO1_2F1_2PTION
 
 	positionLabel := widget.NewLabelWithData(view.position)
 	view.statusLabel = widget.NewLabelWithData(view.status)
@@ -189,11 +189,11 @@ func newBattleNavigationView(games, allGames game.Games, gameDir func() string, 
 			row := object.(*widget.RichText)
 			segment := row.Segments[0].(*widget.TextSegment)
 			style := widget.RichTextStyleInline
-			style.ColorName = navigationNPCTextColor
+			style.ColorName = NAVIGATION1_2X1_2OLOR
 			style.TextStyle.Monospace = !isStair
 			style.TextStyle.Symbol = isStair
 			if isStair {
-				style.ColorName = navigationStairTextColor
+				style.ColorName = NAVIGATIO1_2TAI1_2EX1_2OLOR
 			}
 			*segment = widget.TextSegment{Text: text, Style: style}
 			row.Refresh()
@@ -230,7 +230,7 @@ func (view *battleNavigationView) aliasOptionsLocked() []string {
 		aliases = append(aliases, alias)
 	}
 	sort.Strings(aliases)
-	return append([]string{navigationOffOption}, aliases...)
+	return append([]string{NAVIGATIO1_2F1_2PTION}, aliases...)
 }
 
 func (view *battleNavigationView) refreshAliases() {
@@ -252,7 +252,7 @@ func (view *battleNavigationView) selectAlias(alias string) {
 
 	view.mu.Lock()
 	if _, ok := view.aliases[alias]; !ok {
-		alias = navigationOffOption
+		alias = NAVIGATIO1_2F1_2PTION
 	}
 	view.selected = alias
 	view.revision++
@@ -261,9 +261,9 @@ func (view *battleNavigationView) selectAlias(alias string) {
 	wake := view.wake
 	view.mu.Unlock()
 
-	if alias == navigationOffOption {
+	if alias == NAVIGATIO1_2F1_2PTION {
 		view.stopUpdater()
-		view.selector.Selected = navigationOffOption
+		view.selector.Selected = NAVIGATIO1_2F1_2PTION
 		view.selector.Refresh()
 		view.setExpanded(false)
 		view.clearDisplay("Navigation is off.")
@@ -299,24 +299,24 @@ func (view *battleNavigationView) setCompact(compact bool) {
 	selected := view.selected
 	_, valid := view.aliases[selected]
 	options := view.aliasOptionsLocked()
-	if selected != navigationOffOption && !valid {
-		view.selected = navigationOffOption
-		selected = navigationOffOption
+	if selected != NAVIGATIO1_2F1_2PTION && !valid {
+		view.selected = NAVIGATIO1_2F1_2PTION
+		selected = NAVIGATIO1_2F1_2PTION
 	}
 	view.mu.Unlock()
 
 	view.selector.Options = options
 	view.selector.Selected = selected
 	view.selector.Refresh()
-	view.setExpanded(selected != navigationOffOption)
-	if compact && selected != navigationOffOption {
+	view.setExpanded(selected != NAVIGATIO1_2F1_2PTION)
+	if compact && selected != NAVIGATIO1_2F1_2PTION {
 		view.startUpdater()
 	}
 }
 
 func (view *battleNavigationView) startUpdater() {
 	view.mu.Lock()
-	if !view.compact || view.selected == navigationOffOption || view.cancel != nil {
+	if !view.compact || view.selected == NAVIGATIO1_2F1_2PTION || view.cancel != nil {
 		view.mu.Unlock()
 		return
 	}
@@ -487,10 +487,10 @@ func (view *battleNavigationView) resetMissingAlias(cancel <-chan struct{}) {
 	}
 	view.stopNavigation(true)
 	view.mu.Lock()
-	view.selected = navigationOffOption
+	view.selected = NAVIGATIO1_2F1_2PTION
 	compact := view.compact
 	view.mu.Unlock()
-	view.selector.Selected = navigationOffOption
+	view.selector.Selected = NAVIGATIO1_2F1_2PTION
 	view.selector.Refresh()
 	view.setExpanded(false)
 	view.clearDisplay("Navigation is off.")
@@ -545,7 +545,7 @@ func (view *battleNavigationView) toggleNavigation() {
 
 func (view *battleNavigationView) startNavigation() {
 	status, _ := view.navigationStatus.Get()
-	if (status == navigation.StatusVerification || status == navigation.StatusLowMana) && view.stopBeeper != nil {
+	if (status == navigation.STATU1_2ERIFICATION || status == navigation.STATU1_2O1_2ANA) && view.stopBeeper != nil {
 		view.stopBeeper()
 	}
 	view.stopNavigation(true)
@@ -555,7 +555,7 @@ func (view *battleNavigationView) startNavigation() {
 	compact := view.compact
 	worker := view.workers[hWnd]
 	view.mu.Unlock()
-	if !compact || !ok || alias == navigationOffOption {
+	if !compact || !ok || alias == NAVIGATIO1_2F1_2PTION {
 		return
 	}
 	if worker != nil && worker.MovementMode() != movement.None {
@@ -614,7 +614,7 @@ func (view *battleNavigationView) startNavigation() {
 }
 
 func runnerNavigationStatus(status string) string {
-	if status == navigation.StatusUnavailable {
+	if status == navigation.STATU1_2NAVAILABLE {
 		return ""
 	}
 	return status

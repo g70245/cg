@@ -50,7 +50,7 @@ func TestRunnerChecksManaBeforeFirstMoveAndAfterBattle(t *testing.T) {
 		OnLowMana: func() { alerts++ },
 	}
 	err := runner.Run(cancel, StairUp, func(s string) { status = s })
-	if err != nil || status != StatusLowMana || checks != 2 || moves != 2 || alerts != 1 {
+	if err != nil || status != STATU1_2O1_2ANA || checks != 2 || moves != 2 || alerts != 1 {
 		t.Fatalf("Run() = %v, status %q, checks %d, moves %d, alerts %d", err, status, checks, moves, alerts)
 	}
 }
@@ -83,9 +83,9 @@ func TestRunnerStopsBeforeFirstMoveOnManaFailureAndRechecksOnPlay(t *testing.T) 
 		status                string
 		wantMoves, wantAlerts int
 	}{
-		{low: true, status: StatusLowMana, wantAlerts: 1},
-		{err: errors.New("read failed"), status: StatusManaCheckFailed},
-		{status: StatusCompleted, wantMoves: 1},
+		{low: true, status: STATU1_2O1_2ANA, wantAlerts: 1},
+		{err: errors.New("read failed"), status: STATU1_2AN1_2HEC1_2AILED},
+		{status: STATU1_2OMPLETED, wantMoves: 1},
 	} {
 		low, checkErr = tt.low, tt.err
 		checks, moves, alerts = 0, 0, 0

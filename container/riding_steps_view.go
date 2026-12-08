@@ -14,8 +14,8 @@ import (
 	"github.com/g70245/win"
 )
 
-const ridingStepsUpdateInterval = time.Second
-const ridingStepsPerTurn = 50
+const RIDIN1_2TEP1_2PDAT1_2NTERVAL = time.Second
+const RIDIN1_2TEP1_2E1_2URN = 50
 
 type ridingRoundState struct {
 	lastSteps      uint32
@@ -28,12 +28,12 @@ type ridingRoundState struct {
 
 func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
 	switch sample.Scene {
-	case game.ClientBattleScene:
+	case game.CLIENT_SCENE_BATTLE:
 		state.inBattle = true
 		if !sample.RoundPending {
 			state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
 		}
-	case game.ClientMapScene:
+	case game.CLIENT_SCENE_MAP:
 		if state.inBattle {
 			if !sample.RoundPending {
 				state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
@@ -51,7 +51,7 @@ func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
 	}
 	state.lastSteps = sample.Steps
 	state.hasSample = true
-	cost := (state.totalTurns + uint64(state.completedTurns-state.turnAtReset)) * ridingStepsPerTurn
+	cost := (state.totalTurns + uint64(state.completedTurns-state.turnAtReset)) * RIDIN1_2TEP1_2E1_2URN
 	if cost >= uint64(sample.Steps) {
 		return 0
 	}
@@ -82,7 +82,7 @@ type ridingStepsView struct {
 }
 
 func newRidingStepsView(games, allGames game.Games) *ridingStepsView {
-	return newRidingStepsViewWith(games, allGames, game.ReadRidingStatus, ridingStepsUpdateInterval)
+	return newRidingStepsViewWith(games, allGames, game.ReadRidingStatus, RIDIN1_2TEP1_2PDAT1_2NTERVAL)
 }
 
 func newRidingStepsViewWith(games, allGames game.Games, read func(win.HWND) (game.RidingStatus, error), interval time.Duration) *ridingStepsView {
@@ -209,7 +209,7 @@ func (view *ridingStepsView) setText(lines []string) {
 	style := widget.RichTextStyleInline
 	style.Inline = false
 	style.TextStyle.Monospace = true
-	style.ColorName = ridingStatusTextColor
+	style.ColorName = RIDIN1_2TATU1_2EX1_2OLOR
 	segments := make([]widget.RichTextSegment, 0, len(lines))
 	for _, line := range lines {
 		segments = append(segments, &widget.TextSegment{Text: line, Style: style})

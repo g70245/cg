@@ -22,16 +22,16 @@ func (memory levelOneMemory) read(address uint32, size uint) ([]byte, error) {
 
 func newLevelOneMemory(levels map[int]uint32) levelOneMemory {
 	memory := levelOneMemory{}
-	actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*uint32MemorySize)
+	actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT31_2EMOR1_2IZE)
 	for slot, level := range levels {
 		actor := uint32(0x03000000 + slot*0x1000)
-		binary.LittleEndian.PutUint32(actorTable[(slot-BATTLE_ENEMY_SLOT_START)*uint32MemorySize:], actor)
+		binary.LittleEndian.PutUint32(actorTable[(slot-BATTLE_ENEMY_SLOT_START)*UINT31_2EMOR1_2IZE:], actor)
 
-		levelData := make([]byte, uint32MemorySize)
+		levelData := make([]byte, UINT31_2EMOR1_2IZE)
 		binary.LittleEndian.PutUint32(levelData, level)
 		memory[actor+MEMORY_ACTOR_LEVEL_OFFSET] = levelData
 	}
-	memory[MEMORY_BATTLE_ACTOR_TABLE+BATTLE_ENEMY_SLOT_START*uint32MemorySize] = actorTable
+	memory[MEMORY_BATTLE_ACTOR_TABLE+BATTLE_ENEMY_SLOT_START*UINT31_2EMOR1_2IZE] = actorTable
 	return memory
 }
 
@@ -66,9 +66,9 @@ func TestHasLevelOneEnemyWith(t *testing.T) {
 		{
 			name: "reports actor level read failures",
 			readMemory: func(address uint32, size uint) ([]byte, error) {
-				actorTableAddress := uint32(MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*uint32MemorySize)
+				actorTableAddress := uint32(MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*UINT31_2EMOR1_2IZE)
 				if address == actorTableAddress {
-					actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*uint32MemorySize)
+					actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT31_2EMOR1_2IZE)
 					binary.LittleEndian.PutUint32(actorTable, 0x03000000)
 					return actorTable, nil
 				}

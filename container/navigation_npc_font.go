@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	navigationStairTextColor fyne.ThemeColorName = "navigationStairText"
-	navigationNPCTextColor   fyne.ThemeColorName = "navigationNPCText"
-	ridingStatusTextColor    fyne.ThemeColorName = "ridingStatusText"
+	NAVIGATIO1_2TAI1_2EX1_2OLOR fyne.ThemeColorName = "navigationStairText"
+	NAVIGATION1_2X1_2OLOR       fyne.ThemeColorName = "navigationNPCText"
+	RIDIN1_2TATU1_2EX1_2OLOR    fyne.ThemeColorName = "ridingStatusText"
 )
 
 // Fyne 2.4 ignores Bold for monospace text, so stair rows select their bold font with Symbol.
@@ -40,13 +40,13 @@ func (t navigationTheme) Font(style fyne.TextStyle) fyne.Resource {
 
 func (t navigationTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
 	switch name {
-	case ridingStatusTextColor:
+	case RIDIN1_2TATU1_2EX1_2OLOR:
 		return color.White
-	case navigationStairTextColor:
+	case NAVIGATIO1_2TAI1_2EX1_2OLOR:
 		if variant == theme.VariantDark {
 			return color.White
 		}
-	case navigationNPCTextColor:
+	case NAVIGATION1_2X1_2OLOR:
 		if variant == theme.VariantDark {
 			return color.NRGBA{R: 0xA8, G: 0xA8, B: 0xA8, A: 0xFF}
 		}
@@ -62,23 +62,23 @@ func setNavigationTheme(application fyne.App) {
 		current = theme.DefaultTheme()
 	}
 	navigation := navigationTheme{Theme: current}
-	const chineseSample = "繁體中文"
-	const arrows = "↑↗→↘↓↙←↖"
+	const CHINES1_2AMPLE = "繁體中文"
+	const ARROWS = "↑↗→↘↓↙←↖"
 	regular := loadWindowsNavigationFont("msjh.ttc")
 	bold := loadWindowsNavigationFont("msjhbd.ttc")
-	if navigationFontHasGlyphs(regular, chineseSample+arrows) && navigationFontHasGlyphs(bold, arrows) {
+	if navigationFontHasGlyphs(regular, CHINES1_2AMPLE+ARROWS) && navigationFontHasGlyphs(bold, ARROWS) {
 		navigation.npcFont, navigation.stairFont = regular, bold
 		application.Settings().SetTheme(navigation)
 		return
 	}
-	if !navigationFontHasGlyphs(current.Font(fyne.TextStyle{Monospace: true}), chineseSample) {
+	if !navigationFontHasGlyphs(current.Font(fyne.TextStyle{Monospace: true}), CHINES1_2AMPLE) {
 		npcFont := loadWindowsNavigationFont("NotoSansTC-VF.ttf")
-		if navigationFontHasGlyphs(npcFont, chineseSample) {
+		if navigationFontHasGlyphs(npcFont, CHINES1_2AMPLE) {
 			navigation.npcFont = npcFont
 		}
 	}
 	stairFont := loadWindowsNavigationFont("calibrib.ttf")
-	if navigationFontHasGlyphs(stairFont, arrows) {
+	if navigationFontHasGlyphs(stairFont, ARROWS) {
 		navigation.stairFont = stairFont
 	}
 	application.Settings().SetTheme(navigation)
@@ -102,22 +102,22 @@ func loadWindowsNavigationFont(name string) fyne.Resource {
 // Fyne expects a single font. The collection's table offsets already refer to
 // the start of the file, so moving the first directory leaves its tables intact.
 func selectFirstNavigationFont(data []byte) bool {
-	const headerSize = 12
-	const entrySize = 16
+	const HEADE1_2IZE = 12
+	const ENTR1_2IZE = 16
 	if len(data) < 16 || binary.BigEndian.Uint32(data[8:12]) == 0 {
 		return false
 	}
 	offset := uint64(binary.BigEndian.Uint32(data[12:16]))
-	if offset+headerSize > uint64(len(data)) {
+	if offset+HEADE1_2IZE > uint64(len(data)) {
 		return false
 	}
 	face := data[offset:]
 	tableCount := int(binary.BigEndian.Uint16(face[4:6]))
-	directorySize := headerSize + tableCount*entrySize
+	directorySize := HEADE1_2IZE + tableCount*ENTR1_2IZE
 	if tableCount == 0 || directorySize > len(face) {
 		return false
 	}
-	for i := headerSize; i < directorySize; i += entrySize {
+	for i := HEADE1_2IZE; i < directorySize; i += ENTR1_2IZE {
 		start := uint64(binary.BigEndian.Uint32(face[i+8 : i+12]))
 		size := uint64(binary.BigEndian.Uint32(face[i+12 : i+16]))
 		if start < uint64(directorySize) || start+size > uint64(len(data)) {

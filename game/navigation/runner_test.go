@@ -46,8 +46,8 @@ func TestRunnerMovesToExitAndStopsAfterLeavingMaze(t *testing.T) {
 	if !reflect.DeepEqual(moves, []Point{{East: 1}}) {
 		t.Fatalf("moves = %v, want one east step", moves)
 	}
-	if statuses[len(statuses)-1] != StatusCompleted {
-		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], StatusCompleted)
+	if statuses[len(statuses)-1] != STATU1_2OMPLETED {
+		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], STATU1_2OMPLETED)
 	}
 }
 
@@ -80,8 +80,8 @@ func TestRunnerStopsAndAlertsBeforeMovementWhenVerificationIsTriggered(t *testin
 	if alerts != 1 {
 		t.Fatalf("alerts = %d, want 1", alerts)
 	}
-	if !containsStatus(statuses, StatusVerification) {
-		t.Fatalf("statuses = %v, want %q", statuses, StatusVerification)
+	if !containsStatus(statuses, STATU1_2ERIFICATION) {
+		t.Fatalf("statuses = %v, want %q", statuses, STATU1_2ERIFICATION)
 	}
 }
 
@@ -495,8 +495,8 @@ func TestRunnerDoesNotMoveWhenStartedOutsideMaze(t *testing.T) {
 	if moved {
 		t.Fatal("runner moved outside the maze")
 	}
-	if statuses[len(statuses)-1] != StatusNotInMaze {
-		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], StatusNotInMaze)
+	if statuses[len(statuses)-1] != STATU1_2O1_21_2AZE {
+		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], STATU1_2O1_21_2AZE)
 	}
 }
 
@@ -523,7 +523,7 @@ func TestRunnerWaitsUntilEveryWindowCanMove(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- runner.Run(cancel, StairDown, func(status string) {
-			if status == StatusPaused {
+			if status == STATU1_2AUSED {
 				select {
 				case paused <- struct{}{}:
 				default:
@@ -692,11 +692,11 @@ func TestRunnerExploresUntilRequestedStairIsRevealed(t *testing.T) {
 	if !reflect.DeepEqual(moves, []Point{{East: 1}, {East: 1}}) {
 		t.Fatalf("moves = %v, want exploration then Up stair", moves)
 	}
-	if !containsStatus(statuses, StatusExploring) {
-		t.Fatalf("statuses = %v, want %q", statuses, StatusExploring)
+	if !containsStatus(statuses, STATU1_2XPLORING) {
+		t.Fatalf("statuses = %v, want %q", statuses, STATU1_2XPLORING)
 	}
-	if statuses[len(statuses)-1] != StatusCompleted {
-		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], StatusCompleted)
+	if statuses[len(statuses)-1] != STATU1_2OMPLETED {
+		t.Fatalf("last status = %q, want %q", statuses[len(statuses)-1], STATU1_2OMPLETED)
 	}
 }
 

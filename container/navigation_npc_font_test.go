@@ -74,13 +74,13 @@ func TestInstalledNavigationUsesJhengHeiPair(t *testing.T) {
 func TestNavigationTextColors(t *testing.T) {
 	base := theme.DefaultTheme()
 	navTheme := navigationTheme{Theme: base}
-	if got := navTheme.Color(navigationStairTextColor, theme.VariantDark); got != color.White {
+	if got := navTheme.Color(NAVIGATIO1_2TAI1_2EX1_2OLOR, theme.VariantDark); got != color.White {
 		t.Fatalf("dark-theme stair text color = %v, want white", got)
 	}
-	if got, want := navTheme.Color(navigationNPCTextColor, theme.VariantDark), (color.NRGBA{R: 0xA8, G: 0xA8, B: 0xA8, A: 0xFF}); got != want {
+	if got, want := navTheme.Color(NAVIGATION1_2X1_2OLOR, theme.VariantDark), (color.NRGBA{R: 0xA8, G: 0xA8, B: 0xA8, A: 0xFF}); got != want {
 		t.Fatalf("dark-theme NPC text color = %v, want %v", got, want)
 	}
-	for _, name := range []fyne.ThemeColorName{navigationStairTextColor, navigationNPCTextColor} {
+	for _, name := range []fyne.ThemeColorName{NAVIGATIO1_2TAI1_2EX1_2OLOR, NAVIGATION1_2X1_2OLOR} {
 		if got, want := navTheme.Color(name, theme.VariantLight), base.Color(theme.ColorNameForeground, theme.VariantLight); got != want {
 			t.Errorf("light-theme %s = %v, want %v", name, got, want)
 		}
