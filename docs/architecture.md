@@ -10,7 +10,7 @@ The application interacts with the game through four mechanisms:
 
 - It enumerates windows whose class matches `^Blue$|^Sandbox:CG\d+:Blue$`.
 - It sends mouse and keyboard window messages to discovered `HWND` values.
-- It samples pixels at fixed client coordinates to infer UI and battle state.
+- It samples pixels at fixed client coordinates to infer UI state. Scene detection reads process memory first and uses the scene pixels when that read fails.
 - It reads fixed process-memory addresses and parses recent Big5-encoded game logs for selected checks.
 
 The main features currently implemented are:

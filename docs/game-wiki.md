@@ -12,7 +12,7 @@ This wiki records what the project knows about the supported game client. Code l
 ## Client and screen layout
 
 - The verified environment is Windows with a 1920 x 1080 desktop, 100% display scaling, and a 640 x 480 game client coordinate area. Pixel cues, click coordinates, keyboard shortcuts, and memory layouts are client-specific. [Compatibility details](architecture.md#24-runtime-dependencies)
-- The client scene check reads the normal-scene and battle-scene pixels in that order. When neither matches, it reports an unknown scene. The normal inventory has 5 columns and 4 rows. The normal and battle inventory lookups use different pixel landmarks. [Scene and inventory detection](../game/detection.go), [Battle detection](../game/battle/detection.go)
+- The client scene check reads the 4-byte value at `0x00F62930`. It reports the normal scene for `9`, battle for `10`, and an unknown scene for other values. If the read fails, it checks the normal-scene pixel first and the battle-scene pixel second. The normal inventory has 5 columns and 4 rows. The normal and battle inventory lookups use different pixel landmarks. [Scene and inventory detection](../game/detection.go), [Battle detection](../game/battle/detection.go)
 - The game folder supplies local map files, graphical metadata, and the `Log` directory. The client uses Big5 for the game strings and logs read by the project. [Memory string reader](../internal/memory.go), [Log reader](../internal/file.go)
 
 ## Battle and party formation

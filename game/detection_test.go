@@ -1,6 +1,8 @@
 package game
 
 import (
+	"encoding/binary"
+	"errors"
 	"image"
 	"image/color"
 	"testing"
@@ -9,6 +11,67 @@ import (
 
 	"github.com/g70245/win"
 )
+
+func TestGetSceneUsesMemoryWhenReadable(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		value uint32
+		want  CheckTarget
+	}{
+		{"map", ClientMapScene, NORMAL_SCENE},
+		{"battle", ClientBattleScene, BATTLE_SCENE},
+		{"unknown", 0, NOWHERE_SCENE},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const hWnd win.HWND = 42
+			readMemory := func(window win.HWND, address uint32, size uint) ([]byte, error) {
+				if window != hWnd || address != clientSceneAddress || size != 4 {
+					t.Fatalf("readMemory(%v, %#x, %d), want (%v, %#x, 4)", window, address, size, hWnd, clientSceneAddress)
+				}
+				return binary.LittleEndian.AppendUint32(nil, tc.value), nil
+			}
+			getColor := func(win.HWND, int32, int32) win.COLORREF {
+				t.Fatal("read scene pixel after successful memory read")
+				return 0
+			}
+			if got := getSceneWith(hWnd, readMemory, getColor); got != tc.want {
+				t.Fatalf("scene = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestGetSceneFallsBackToPixelsOnReadError(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		colors []win.COLORREF
+		want   CheckTarget
+	}{
+		{"map first", []win.COLORREF{NORMAL_SCENE.Color}, NORMAL_SCENE},
+		{"battle second", []win.COLORREF{0, BATTLE_SCENE.Color}, BATTLE_SCENE},
+		{"neither matches", []win.COLORREF{0, 0}, NOWHERE_SCENE},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const hWnd win.HWND = 42
+			readMemory := func(win.HWND, uint32, uint) ([]byte, error) {
+				return nil, errors.New("cannot read process memory")
+			}
+			var reads int
+			pixels := []CheckTarget{NORMAL_SCENE, BATTLE_SCENE}
+			getColor := func(window win.HWND, x, y int32) win.COLORREF {
+				if reads >= len(tc.colors) || window != hWnd || x != pixels[reads].X || y != pixels[reads].Y {
+					t.Fatalf("unexpected scene pixel read %d at (%d, %d) in window %v", reads+1, x, y, window)
+				}
+				color := tc.colors[reads]
+				reads++
+				return color
+			}
+			if got := getSceneWith(hWnd, readMemory, getColor); got != tc.want || reads != len(tc.colors) {
+				t.Fatalf("scene = %v after %d pixel reads, want %v after %d reads", got, reads, tc.want, len(tc.colors))
+			}
+		})
+	}
+}
 
 func TestGetItemPosFromCapture(t *testing.T) {
 	const (

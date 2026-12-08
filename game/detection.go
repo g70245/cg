@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/binary"
 	"image"
 	"log"
 
@@ -42,9 +43,26 @@ func IsBattleScene(hWnd win.HWND) bool {
 }
 
 func GetScene(hWnd win.HWND) CheckTarget {
-	if internal.GetColor(hWnd, NORMAL_SCENE.X, NORMAL_SCENE.Y) == NORMAL_SCENE.Color {
+	return getSceneWith(hWnd, internal.ReadMemoryAtAddress, internal.GetColor)
+}
+
+func getSceneWith(hWnd win.HWND, readMemory func(win.HWND, uint32, uint) ([]byte, error), getColor func(win.HWND, int32, int32) win.COLORREF) CheckTarget {
+	scene, err := readMemory(hWnd, clientSceneAddress, 4)
+	if err == nil {
+		switch binary.LittleEndian.Uint32(scene) {
+		case ClientMapScene:
+			return NORMAL_SCENE
+		case ClientBattleScene:
+			return BATTLE_SCENE
+		default:
+			return NOWHERE_SCENE
+		}
+	}
+
+	if getColor(hWnd, NORMAL_SCENE.X, NORMAL_SCENE.Y) == NORMAL_SCENE.Color {
 		return NORMAL_SCENE
-	} else if internal.GetColor(hWnd, BATTLE_SCENE.X, BATTLE_SCENE.Y) == BATTLE_SCENE.Color {
+	}
+	if getColor(hWnd, BATTLE_SCENE.X, BATTLE_SCENE.Y) == BATTLE_SCENE.Color {
 		return BATTLE_SCENE
 	}
 	return NOWHERE_SCENE
