@@ -96,10 +96,9 @@ func (s *ActionState) Act() {
 	for game.IsBattleScene(s.hWnd) && s.isEnabled() {
 		s.wait()
 		s.executeActivity()
-		enemiesDetected := s.detectEnemies()
 		s.executeLevelOneChecker()
 		s.executeFlawlessPetChecker()
-		if !enemiesDetected {
+		if !s.detectEnemies() {
 			time.Sleep(DURATION_BATTLE_ACTION_WAITING_LOOP)
 			continue
 		}

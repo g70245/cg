@@ -362,11 +362,11 @@ flowchart TD
     Scene -->|Unknown| Loop
 
     Act --> Activity[Optional activity log check]
-    Activity --> Enemies[Pixel and cursor-based enemy detection]
-    Enemies --> Flawless{Flawless Pet enabled and sparkle found?}
-    Flawless -->|Yes| FlawlessAlert[Play alert and wait for battle end or Stop]
-    FlawlessAlert --> Loop
-    Flawless -->|No| Character[Character action state machine]
+    Activity --> Alerts[Optional Level 1 and Flawless Pet checks]
+    Alerts --> Enemies{Enemy target list read successfully?}
+    Enemies -->|No| BattleRetry[Wait before the next battle iteration]
+    BattleRetry --> Act
+    Enemies -->|Yes| Character[Character action state machine]
     Character --> Pet[Pet action state machine]
     Pet --> BattleEnd{Battle scene ended or disabled?}
     BattleEnd -->|No| Activity
@@ -385,7 +385,7 @@ Self-target detection also captures one current client frame, then checks player
 
 Bomb and potion actions locate items by capturing the current 640×480 client area once and scanning the 5×4 inventory slots at single-pixel granularity in the resulting RGBA buffer. The scan preserves the existing slot order and skips a slot when it encounters the disabled-item color. If client-area capture fails, item lookup logs the failure and falls back to the existing per-pixel window scan with the previous granularity of two for bombs and three for potions.
 
-The optional Flawless Pet checker runs after enemy detection and before action processing. For each detected enemy, it scans the inclusive 65×29 area from `(X-38, Y-10)` through `(X+26, Y+18)` for the configured sparkle color. This area covers the moving, blinking star effect rather than a fixed monster-body pixel. The checker performs five complete scans separated by 50 ms, with no delay after the final attempt. Each attempt captures the current 640×480 client area once and scans every detected enemy region in the resulting RGBA buffer; out-of-bounds region coordinates are clipped to the image. If capture fails, that attempt falls back to the existing per-pixel window scan and later attempts retry capture. A match starts the repeating audio alert and keeps that window out of its battle action state machines until the battle scene ends or the worker is stopped.
+The optional Level 1 and Flawless Pet checkers read battle memory independently before the worker refreshes its enemy target list. A match starts the repeating audio alert and keeps that window out of its battle action state machines until the battle scene ends or the worker is stopped. If the worker cannot refresh the enemy target list, it waits before retrying the battle iteration.
 
 Independent ticker cases check inventory, map/log teleport state, resource phrases, and verification phrases. When a stop condition occurs, tickers stop and audio is requested.
 
