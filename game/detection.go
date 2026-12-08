@@ -17,6 +17,11 @@ type CheckTarget struct {
 	Color win.COLORREF
 }
 
+const (
+	clientSubSceneOffset   = 0x24 // Relative to clientSceneAddress.
+	clientMapReadySubScene = 3
+)
+
 var (
 	NOWHERE_SCENE = CheckTarget{}
 	NORMAL_SCENE  = CheckTarget{92, 26, COLOR_SCENE_NORMAL}
@@ -47,16 +52,17 @@ func GetScene(hWnd win.HWND) CheckTarget {
 }
 
 func getSceneWith(hWnd win.HWND, readMemory func(win.HWND, uint32, uint) ([]byte, error), getColor func(win.HWND, int32, int32) win.COLORREF) CheckTarget {
-	scene, err := readMemory(hWnd, clientSceneAddress, 4)
+	scene, err := readMemory(hWnd, clientSceneAddress, clientSubSceneOffset+4)
 	if err == nil {
 		switch binary.LittleEndian.Uint32(scene) {
 		case ClientMapScene:
-			return NORMAL_SCENE
+			if binary.LittleEndian.Uint32(scene[clientSubSceneOffset:]) == clientMapReadySubScene {
+				return NORMAL_SCENE
+			}
 		case ClientBattleScene:
 			return BATTLE_SCENE
-		default:
-			return NOWHERE_SCENE
 		}
+		return NOWHERE_SCENE
 	}
 
 	if getColor(hWnd, NORMAL_SCENE.X, NORMAL_SCENE.Y) == NORMAL_SCENE.Color {

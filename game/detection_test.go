@@ -14,21 +14,31 @@ import (
 
 func TestGetSceneUsesMemoryWhenReadable(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		value uint32
-		want  CheckTarget
+		name     string
+		scene    uint32
+		subScene uint32
+		want     CheckTarget
 	}{
-		{"map", ClientMapScene, NORMAL_SCENE},
-		{"battle", ClientBattleScene, BATTLE_SCENE},
-		{"unknown", 0, NOWHERE_SCENE},
+		{"map ready", ClientMapScene, 3, NORMAL_SCENE},
+		{"battle entry while still on map", ClientMapScene, 5, NOWHERE_SCENE},
+		{"map return delay", ClientMapScene, 11, NOWHERE_SCENE},
+		{"map return animation", ClientMapScene, 2, NOWHERE_SCENE},
+		{"map return setup", ClientMapScene, 20, NOWHERE_SCENE},
+		{"map warp", ClientMapScene, 201, NOWHERE_SCENE},
+		{"battle entry", ClientBattleScene, 0, BATTLE_SCENE},
+		{"battle round resolution", ClientBattleScene, 2, BATTLE_SCENE},
+		{"unknown scene with ready map subscene", 0, 3, NOWHERE_SCENE},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			const hWnd win.HWND = 42
 			readMemory := func(window win.HWND, address uint32, size uint) ([]byte, error) {
-				if window != hWnd || address != clientSceneAddress || size != 4 {
-					t.Fatalf("readMemory(%v, %#x, %d), want (%v, %#x, 4)", window, address, size, hWnd, clientSceneAddress)
+				if window != hWnd || address != clientSceneAddress || size != 0x28 {
+					t.Fatalf("readMemory(%v, %#x, %d), want (%v, %#x, 40)", window, address, size, hWnd, clientSceneAddress)
 				}
-				return binary.LittleEndian.AppendUint32(nil, tc.value), nil
+				data := make([]byte, size)
+				binary.LittleEndian.PutUint32(data, tc.scene)
+				binary.LittleEndian.PutUint32(data[0x24:], tc.subScene)
+				return data, nil
 			}
 			getColor := func(win.HWND, int32, int32) win.COLORREF {
 				t.Fatal("read scene pixel after successful memory read")
