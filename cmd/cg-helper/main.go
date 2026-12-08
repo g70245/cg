@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	GAM1_2LIEN1_2IDTH  = 640
-	GAM1_2LIEN1_2EIGHT = 480
+	GAME_CLIENT_WIDTH  = 640
+	GAME_CLIENT_HEIGHT = 480
 )
 
 func main() {
@@ -99,7 +99,7 @@ func runCapture(args []string) error {
 	}
 
 	startedAt := time.Now()
-	capture, err := internal.CaptureClientArea(hWnd, 0, 0, GAM1_2LIEN1_2IDTH, GAM1_2LIEN1_2EIGHT)
+	capture, err := internal.CaptureClientArea(hWnd, 0, 0, GAME_CLIENT_WIDTH, GAME_CLIENT_HEIGHT)
 	if err != nil {
 		return fmt.Errorf("capture game window %d: %w", *handle, err)
 	}

@@ -27,20 +27,20 @@ func (memory flawlessPetMemory) read(address uint32, size uint) ([]byte, error) 
 }
 
 func (memory flawlessPetMemory) putUint32(address uint32, value uint32) {
-	data := make([]byte, UINT31_2EMOR1_2IZE)
+	data := make([]byte, UINT32_MEMORY_SIZE)
 	binary.LittleEndian.PutUint32(data, value)
 	memory[address] = data
 }
 
 func newFlawlessPetMemory(slot int, parent uint32, layerSlot uint32, resourceID uint32) flawlessPetMemory {
 	memory := flawlessPetMemory{}
-	actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT31_2EMOR1_2IZE)
-	binary.LittleEndian.PutUint32(actorTable[(slot-BATTLE_ENEMY_SLOT_START)*UINT31_2EMOR1_2IZE:], testActor)
-	memory[MEMORY_BATTLE_ACTOR_TABLE+BATTLE_ENEMY_SLOT_START*UINT31_2EMOR1_2IZE] = actorTable
+	actorTable := make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT32_MEMORY_SIZE)
+	binary.LittleEndian.PutUint32(actorTable[(slot-BATTLE_ENEMY_SLOT_START)*UINT32_MEMORY_SIZE:], testActor)
+	memory[MEMORY_BATTLE_ACTOR_TABLE+BATTLE_ENEMY_SLOT_START*UINT32_MEMORY_SIZE] = actorTable
 	memory.putUint32(testActor+MEMORY_ACTOR_CONTEXT_OFFSET, testContext)
 	memory.putUint32(testContext+MEMORY_CONTEXT_LAYER2_OFFSET, testLayer)
 
-	layerData := make([]byte, MEMORY_LAYER_RESOURCE_OFFSET+UINT31_2EMOR1_2IZE)
+	layerData := make([]byte, MEMORY_LAYER_RESOURCE_OFFSET+UINT32_MEMORY_SIZE)
 	binary.LittleEndian.PutUint32(layerData[MEMORY_LAYER_PARENT_OFFSET:], parent)
 	binary.LittleEndian.PutUint32(layerData[MEMORY_LAYER_SLOT_OFFSET:], layerSlot)
 	binary.LittleEndian.PutUint32(layerData[MEMORY_LAYER_RESOURCE_OFFSET:], resourceID)
@@ -59,7 +59,7 @@ func TestHasFlawlessPetWith(t *testing.T) {
 		{
 			name: "returns false for empty enemy slots",
 			memory: flawlessPetMemory{
-				MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*UINT31_2EMOR1_2IZE: make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT31_2EMOR1_2IZE),
+				MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*UINT32_MEMORY_SIZE: make([]byte, BATTLE_ENEMY_SLOT_COUNT*UINT32_MEMORY_SIZE),
 			},
 		},
 		{

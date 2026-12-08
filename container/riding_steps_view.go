@@ -14,8 +14,8 @@ import (
 	"github.com/g70245/win"
 )
 
-const RIDIN1_2TEP1_2PDAT1_2NTERVAL = time.Second
-const RIDIN1_2TEP1_2E1_2URN = 50
+const RIDING_STEPS_UPDATE_INTERVAL = time.Second
+const RIDING_STEPS_PER_TURN = 50
 
 type ridingRoundState struct {
 	lastSteps      uint32
@@ -51,7 +51,7 @@ func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
 	}
 	state.lastSteps = sample.Steps
 	state.hasSample = true
-	cost := (state.totalTurns + uint64(state.completedTurns-state.turnAtReset)) * RIDIN1_2TEP1_2E1_2URN
+	cost := (state.totalTurns + uint64(state.completedTurns-state.turnAtReset)) * RIDING_STEPS_PER_TURN
 	if cost >= uint64(sample.Steps) {
 		return 0
 	}
@@ -82,7 +82,7 @@ type ridingStepsView struct {
 }
 
 func newRidingStepsView(games, allGames game.Games) *ridingStepsView {
-	return newRidingStepsViewWith(games, allGames, game.ReadRidingStatus, RIDIN1_2TEP1_2PDAT1_2NTERVAL)
+	return newRidingStepsViewWith(games, allGames, game.ReadRidingStatus, RIDING_STEPS_UPDATE_INTERVAL)
 }
 
 func newRidingStepsViewWith(games, allGames game.Games, read func(win.HWND) (game.RidingStatus, error), interval time.Duration) *ridingStepsView {
@@ -209,7 +209,7 @@ func (view *ridingStepsView) setText(lines []string) {
 	style := widget.RichTextStyleInline
 	style.Inline = false
 	style.TextStyle.Monospace = true
-	style.ColorName = RIDIN1_2TATU1_2EX1_2OLOR
+	style.ColorName = RIDING_STATUS_TEXT_COLOR
 	segments := make([]widget.RichTextSegment, 0, len(lines))
 	for _, line := range lines {
 		segments = append(segments, &widget.TextSegment{Text: line, Style: style})

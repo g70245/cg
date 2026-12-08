@@ -58,7 +58,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 	loadSettingButton := widget.NewButtonWithIcon("Load", theme.FolderOpenIcon(), func() {
 		fileOpenDialog := dialog.NewFileOpen(func(uc fyne.URIReadCloser, err error) {
 			if err != nil {
-				showErrorMessage(ACTIO1_2ONFI1_2ELECTIO1_2RROR)
+				showErrorMessage(ACTION_CONFIG_SELECTION_ERROR)
 				return
 			}
 			if uc == nil {
@@ -67,7 +67,7 @@ func generateMenuWidget(options menuWidgetOptions) *battleGroupMenu {
 
 			actionState, err := loadActionConfiguration(uc)
 			if err != nil {
-				showErrorMessage(ACTIO1_2ONFI1_2OA1_2RROR)
+				showErrorMessage(ACTION_CONFIG_LOAD_ERROR)
 				return
 			}
 			for i := range options.workers {

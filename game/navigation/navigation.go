@@ -17,10 +17,10 @@ import (
 )
 
 const (
-	MA1_2EADE1_2IZE       = 20
-	MA1_2EL1_2IZE         = 2
-	MA1_2ECTIO1_2OUNT     = 3
-	STAI1_2RANSITIO1_2ODE = uint16(49155)
+	MAP_HEADER_SIZE       = 20
+	MAP_CELL_SIZE         = 2
+	MAP_SECTION_COUNT     = 3
+	STAIR_TRANSITION_CODE = uint16(49155)
 )
 
 var (
@@ -91,7 +91,7 @@ func parseMap(reader io.Reader, graphics *graphicInfoIndex) (MapData, error) {
 	if err != nil {
 		return MapData{}, fmt.Errorf("read map data: %w", err)
 	}
-	if len(data) < MA1_2EADE1_2IZE || !bytes.Equal(data[:3], []byte("MAP")) {
+	if len(data) < MAP_HEADER_SIZE || !bytes.Equal(data[:3], []byte("MAP")) {
 		return MapData{}, errInvalidMapHeader
 	}
 
@@ -102,16 +102,16 @@ func parseMap(reader io.Reader, graphics *graphicInfoIndex) (MapData, error) {
 	}
 
 	cellCount := width * height
-	if cellCount > (math.MaxInt64-MA1_2EADE1_2IZE)/(MA1_2EL1_2IZE*MA1_2ECTIO1_2OUNT) {
+	if cellCount > (math.MaxInt64-MAP_HEADER_SIZE)/(MAP_CELL_SIZE*MAP_SECTION_COUNT) {
 		return MapData{}, errInvalidMapDimensions
 	}
-	sectionSize := cellCount * MA1_2EL1_2IZE
-	requiredSize := int64(MA1_2EADE1_2IZE) + sectionSize*MA1_2ECTIO1_2OUNT
+	sectionSize := cellCount * MAP_CELL_SIZE
+	requiredSize := int64(MAP_HEADER_SIZE) + sectionSize*MAP_SECTION_COUNT
 	if requiredSize > int64(len(data)) {
 		return MapData{}, errIncompleteMapData
 	}
 
-	objectOffset := int64(MA1_2EADE1_2IZE) + sectionSize
+	objectOffset := int64(MAP_HEADER_SIZE) + sectionSize
 	transitionOffset := objectOffset + sectionSize
 	result := MapData{
 		Width:            int(width),
@@ -124,12 +124,12 @@ func parseMap(reader io.Reader, graphics *graphicInfoIndex) (MapData, error) {
 	}
 	stairs := make([]Stair, 0)
 	for index := int64(0); index < cellCount; index++ {
-		transitionIndex := transitionOffset + index*MA1_2EL1_2IZE
-		transition := binary.LittleEndian.Uint16(data[transitionIndex : transitionIndex+MA1_2EL1_2IZE])
-		groundIndex := int64(MA1_2EADE1_2IZE) + index*MA1_2EL1_2IZE
-		objectIndex := objectOffset + index*MA1_2EL1_2IZE
-		groundID := binary.LittleEndian.Uint16(data[groundIndex : groundIndex+MA1_2EL1_2IZE])
-		objectID := binary.LittleEndian.Uint16(data[objectIndex : objectIndex+MA1_2EL1_2IZE])
+		transitionIndex := transitionOffset + index*MAP_CELL_SIZE
+		transition := binary.LittleEndian.Uint16(data[transitionIndex : transitionIndex+MAP_CELL_SIZE])
+		groundIndex := int64(MAP_HEADER_SIZE) + index*MAP_CELL_SIZE
+		objectIndex := objectOffset + index*MAP_CELL_SIZE
+		groundID := binary.LittleEndian.Uint16(data[groundIndex : groundIndex+MAP_CELL_SIZE])
+		objectID := binary.LittleEndian.Uint16(data[objectIndex : objectIndex+MAP_CELL_SIZE])
 		result.Known[index] = groundID != 0 || objectID != 0 || transition != 0
 		result.Walkable[index] = transition&0xff00 == 0xc000
 		result.Monsters[index] = transition == 0xc002
@@ -142,7 +142,7 @@ func parseMap(reader io.Reader, graphics *graphicInfoIndex) (MapData, error) {
 			}
 		}
 		result.Objects[index] = objectID
-		if transition != STAI1_2RANSITIO1_2ODE {
+		if transition != STAIR_TRANSITION_CODE {
 			continue
 		}
 

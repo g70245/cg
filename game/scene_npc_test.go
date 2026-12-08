@@ -13,7 +13,7 @@ import (
 func TestReadSceneNPCsFiltersInactiveAndNonNPCUnits(t *testing.T) {
 	const head, npc, stair, player, pet, tail = 0x1000, 0x2000, 0x3000, 0x4000, 0x5000, 0x6000
 	makeUnit := func(name string, x, y uint32, status, kind uint16, model, flags, actor uint32) []byte {
-		data := make([]byte, SCEN1_2NI1_2IZE)
+		data := make([]byte, SCENE_UNIT_SIZE)
 		binary.LittleEndian.PutUint16(data, status)
 		binary.LittleEndian.PutUint16(data[2:], kind)
 		binary.LittleEndian.PutUint32(data[8:], model)
@@ -31,12 +31,12 @@ func TestReadSceneNPCsFiltersInactiveAndNonNPCUnits(t *testing.T) {
 		return data
 	}
 	table := bytes.Join([][]byte{
-		makeUnit("那魯", 34, 15, 2, 1, 14019, SCEN1_2NIT1_2AG|0x80, npc),
-		makeUnit("", 29, 42, 2, 1, 0, SCEN1_2NIT1_2AG, stair),
-		makeUnit("鶉衣", 34, 16, 2, 8, 180, SCEN1_2NIT1_2AG, player),
+		makeUnit("那魯", 34, 15, 2, 1, 14019, SCENE_UNIT_NPC_FLAG|0x80, npc),
+		makeUnit("", 29, 42, 2, 1, 0, SCENE_UNIT_NPC_FLAG, stair),
+		makeUnit("鶉衣", 34, 16, 2, 8, 180, SCENE_UNIT_NPC_FLAG, player),
 		makeUnit("寵物", 34, 17, 2, 2, 14020, 0, pet),
-		makeUnit("福絡肯", 30, 43, 0, 1, 14005, SCEN1_2NIT1_2AG, npc),
-		makeUnit("場景外", 30, 43, 2, 1, 14005, SCEN1_2NIT1_2AG, 0x7000),
+		makeUnit("福絡肯", 30, 43, 0, 1, 14005, SCENE_UNIT_NPC_FLAG, npc),
+		makeUnit("場景外", 30, 43, 2, 1, 14005, SCENE_UNIT_NPC_FLAG, 0x7000),
 		makeUnit("缺少旗標", 30, 43, 2, 1, 14005, 0, npc),
 	}, nil)
 	words := func(values ...uint32) []byte {
@@ -47,9 +47,9 @@ func TestReadSceneNPCsFiltersInactiveAndNonNPCUnits(t *testing.T) {
 		return data
 	}
 	memory := map[uint32][]byte{
-		SCEN1_2NI1_2OUN1_2DDRESS: words(uint32(len(table) / SCEN1_2NI1_2IZE)),
-		SCEN1_2NI1_2ABL1_2DDRESS: table,
-		SCEN1_2IS1_2ND1_2DDRESS:  words(tail, head),
+		SCENE_UNIT_COUNT_ADDRESS: words(uint32(len(table) / SCENE_UNIT_SIZE)),
+		SCENE_UNIT_TABLE_ADDRESS: table,
+		SCENE_LIST_ENDS_ADDRESS:  words(tail, head),
 		head:                     words(0, npc),
 		npc:                      words(head, stair),
 		stair:                    words(npc, player),
@@ -73,7 +73,7 @@ func TestReadSceneNPCsFiltersInactiveAndNonNPCUnits(t *testing.T) {
 	if npcs, err := readSceneNPCs(read); len(npcs) != 0 || err == nil {
 		t.Fatalf("inconsistent scene list returned %v, %v", npcs, err)
 	}
-	memory[SCEN1_2NI1_2OUN1_2DDRESS] = words(SCEN1_2NI1_2APACITY + 1)
+	memory[SCENE_UNIT_COUNT_ADDRESS] = words(SCENE_UNIT_CAPACITY + 1)
 	if npcs, err := readSceneNPCs(read); len(npcs) != 0 || err == nil {
 		t.Fatalf("invalid scene count returned %v, %v", npcs, err)
 	}

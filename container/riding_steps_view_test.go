@@ -112,7 +112,7 @@ func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
 	}
 	for _, segment := range view.status.Segments {
 		style := segment.(*widget.TextSegment).Style
-		if style.Inline || !style.TextStyle.Monospace || style.ColorName != RIDIN1_2TATU1_2EX1_2OLOR {
+		if style.Inline || !style.TextStyle.Monospace || style.ColorName != RIDING_STATUS_TEXT_COLOR {
 			t.Fatalf("status row has unexpected style: %+v", style)
 		}
 	}

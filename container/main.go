@@ -20,7 +20,7 @@ var (
 	r      robot
 )
 
-const COMPAC1_2INDO1_2INIMU1_2IDTH float32 = 360
+const COMPACT_WINDOW_MINIMUM_WIDTH float32 = 360
 
 type robot struct {
 	main                   *fyne.Container
@@ -55,7 +55,7 @@ func App(title, gameDir string, width, height float32) {
 				compactContent := container.NewPadded(battleContent)
 				window.SetContent(compactContent)
 				compactSize := compactContent.MinSize()
-				compactSize.Width = fyne.Max(compactSize.Width, COMPAC1_2INDO1_2INIMU1_2IDTH)
+				compactSize.Width = fyne.Max(compactSize.Width, COMPACT_WINDOW_MINIMUM_WIDTH)
 				window.Resize(compactSize)
 				return
 			}
@@ -88,7 +88,7 @@ func App(title, gameDir string, width, height float32) {
 	alertDialogButton = widget.NewButtonWithIcon("Alert Music", theme.FolderIcon(), func() {
 		alertDialog := dialog.NewFileOpen(func(uc fyne.URIReadCloser, err error) {
 			if err != nil {
-				showErrorMessage(ALER1_2USI1_2ELECTIO1_2RROR)
+				showErrorMessage(ALERT_MUSIC_SELECTION_ERROR)
 				return
 			}
 			if uc == nil {
@@ -96,7 +96,7 @@ func App(title, gameDir string, width, height float32) {
 			}
 			if err := utils.Beeper.Init(uc.URI().Path()); err != nil {
 				alertDialogButton.SetIcon(theme.FolderIcon())
-				showErrorMessage(ALER1_2USI1_2NITIALIZATIO1_2RROR)
+				showErrorMessage(ALERT_MUSIC_INITIALIZATION_ERROR)
 				return
 			}
 			alertDialogButton.SetIcon(theme.MediaMusicIcon())
@@ -111,7 +111,7 @@ func App(title, gameDir string, width, height float32) {
 	gameDirDialogButton = widget.NewButtonWithIcon("Game Folder", theme.FolderIcon(), func() {
 		gameDirDialog := dialog.NewFolderOpen(func(lu fyne.ListableURI, err error) {
 			if err != nil {
-				showErrorMessage(GAM1_2OLDE1_2ELECTIO1_2RROR)
+				showErrorMessage(GAME_FOLDER_SELECTION_ERROR)
 				return
 			}
 			if lu == nil {

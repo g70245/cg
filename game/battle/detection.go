@@ -190,8 +190,8 @@ func (s *ActionState) searchSingleHealTarget(ratio float32) (*game.CheckTarget, 
 	return &allPlayers[index], true, nil
 }
 
-func findSingleHealTarget(formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, ratio float32) (int, bool) {
-	const CRITICAL1_2RCENT = 25
+func findSingleHealTarget(formation [game.BATTLE_ALLY_SLOT_COUNT]game.BattleAlly, ratio float32) (int, bool) {
+	const CRITICAL_HP_PERCENT = 25
 	lowest := -1
 	lowestCritical := -1
 	lowestCriticalCharacter := -1
@@ -207,7 +207,7 @@ func findSingleHealTarget(formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly
 		}
 
 		lowest = lowerHPSlot(formation[:], lowest, index)
-		if uint64(ally.CurrentHP)*100 > uint64(ally.MaximumHP)*CRITICAL1_2RCENT {
+		if uint64(ally.CurrentHP)*100 > uint64(ally.MaximumHP)*CRITICAL_HP_PERCENT {
 			continue
 		}
 
@@ -253,8 +253,8 @@ func (s *ActionState) countHealthLowerThan(ratio float32) (count int) {
 	return
 }
 
-func readHealFormation(hWnd win.HWND) ([game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, error) {
-	var formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly
+func readHealFormation(hWnd win.HWND) ([game.BATTLE_ALLY_SLOT_COUNT]game.BattleAlly, error) {
+	var formation [game.BATTLE_ALLY_SLOT_COUNT]game.BattleAlly
 	allies, err := game.ReadBattleAllies(hWnd)
 	if err != nil {
 		return formation, err
@@ -280,9 +280,9 @@ func (s *ActionState) searchTShapedHealTarget(ratio float32) (*game.CheckTarget,
 	return &allPlayers[index], true, nil
 }
 
-func findTShapedHealTarget(formation [game.BATTL1_2LL1_2LO1_2OUNT]game.BattleAlly, ratio float32) (int, bool) {
+func findTShapedHealTarget(formation [game.BATTLE_ALLY_SLOT_COUNT]game.BattleAlly, ratio float32) (int, bool) {
 	const COLUMNS = 5
-	var alive, low [game.BATTL1_2LL1_2LO1_2OUNT]bool
+	var alive, low [game.BATTLE_ALLY_SLOT_COUNT]bool
 	rolesKnown := true
 	for index, ally := range formation {
 		if ally.CurrentHP == 0 || ally.MaximumHP == 0 {

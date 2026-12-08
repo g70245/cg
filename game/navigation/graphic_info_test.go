@@ -36,16 +36,16 @@ func TestParseGraphicInfoIndexesMapIDProperties(t *testing.T) {
 }
 
 func TestParseGraphicInfoRejectsInvalidLength(t *testing.T) {
-	if _, err := parseGraphicInfo(bytes.NewReader(make([]byte, GRAPHI1_2NF1_2ECOR1_2IZE-1))); err == nil {
+	if _, err := parseGraphicInfo(bytes.NewReader(make([]byte, GRAPHIC_INFO_RECORD_SIZE-1))); err == nil {
 		t.Fatal("parseGraphicInfo() error = nil")
 	}
 }
 
 func TestGraphicInfoCollisionUsesOnlyEachCellsPassability(t *testing.T) {
 	data := testMapData(4, 3, nil)
-	objectOffset := MA1_2EADE1_2IZE + 4*3*MA1_2EL1_2IZE
-	binary.LittleEndian.PutUint16(data[objectOffset+5*MA1_2EL1_2IZE:], 15080)
-	binary.LittleEndian.PutUint16(data[objectOffset+3*MA1_2EL1_2IZE:], 12497)
+	objectOffset := MAP_HEADER_SIZE + 4*3*MAP_CELL_SIZE
+	binary.LittleEndian.PutUint16(data[objectOffset+5*MAP_CELL_SIZE:], 15080)
+	binary.LittleEndian.PutUint16(data[objectOffset+3*MAP_CELL_SIZE:], 12497)
 	graphics := testGraphicInfoIndex(map[uint16]mapTileProperty{
 		15080: {East: 2, South: 2, Passable: false},
 		12497: {East: 1, South: 1, Passable: true},
@@ -72,7 +72,7 @@ func TestFindGraphicInfoFileUsesNewestBaseFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"GraphicInfo_9.bin", "GraphicInfo_66.bin", "GraphicInfo_Joy_99.bin"} {
-		if err := os.WriteFile(filepath.Join(binDir, name), make([]byte, GRAPHI1_2NF1_2ECOR1_2IZE), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, name), make([]byte, GRAPHIC_INFO_RECORD_SIZE), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -127,17 +127,17 @@ func testGraphicInfoIndex(properties map[uint16]mapTileProperty) *graphicInfoInd
 }
 
 func testGraphicInfoData(properties map[uint16]mapTileProperty) []byte {
-	data := make([]byte, max(1, len(properties))*GRAPHI1_2NF1_2ECOR1_2IZE)
+	data := make([]byte, max(1, len(properties))*GRAPHIC_INFO_RECORD_SIZE)
 	record := 0
 	for mapID, property := range properties {
-		offset := record * GRAPHI1_2NF1_2ECOR1_2IZE
+		offset := record * GRAPHIC_INFO_RECORD_SIZE
 		binary.LittleEndian.PutUint32(data[offset:], uint32(record))
-		data[offset+GRAPHI1_2NF1_2AS1_2FFSET] = property.East
-		data[offset+GRAPHI1_2NF1_2OUT1_2FFSET] = property.South
+		data[offset+GRAPHIC_INFO_EAST_OFFSET] = property.East
+		data[offset+GRAPHIC_INFO_SOUTH_OFFSET] = property.South
 		if property.Passable {
-			data[offset+GRAPHI1_2NF1_2LA1_2FFSET] = 1
+			data[offset+GRAPHIC_INFO_FLAG_OFFSET] = 1
 		}
-		binary.LittleEndian.PutUint32(data[offset+GRAPHI1_2NF1_2AP1_2FSET:], uint32(mapID))
+		binary.LittleEndian.PutUint32(data[offset+GRAPHIC_INFO_MAP_ID_OFFSET:], uint32(mapID))
 		record++
 	}
 	return data

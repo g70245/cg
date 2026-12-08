@@ -209,7 +209,7 @@ Two dynamic teammate HP records in one process were observed `0x12000` bytes apa
 
 ## Riding state and remaining steps
 
-The value at `module + 0x00B4C464` stores the remaining riding steps. The initial allowance is calculated as `800 * pet loyalty ratio`; for example, `60%` loyalty produces `480` steps. The field was observed as `480` after mounting, `439` after movement, and `0` while unmounted. A value greater than zero confirms riding with steps remaining, but zero is not yet a complete unmounted predicate because behavior at step exhaustion has not been verified. Implementations must not compare the field with one fixed nonzero value.
+The value at `module + 0x00B4C464` stores the remaining riding steps. The initial allowance is calculated as `800 * pet loyalty ratio`; for example, `60%` loyalty produces `480` steps. Returning to town can leave a positive allowance after dismounting. Once the map is ready (`9 / 3`), Compact Battle follows the local actor pointer at `module + 0x00B61EA4`, the actor context pointer at `actor + 0x0C`, and the riding attachment pointer at `context + 0x38`. An available context with a null attachment makes the window's display sample zero, even if the original allowance remains positive.
 
 Compact Battle also reads the scene at `module + 0x00B62930` (`9` for the map and `10` for battle), the completed-turn count at `module + 0x00198940`, and the round initialization flag at `module + 0x001989A4`. The old turn count can remain during battle entry and on the map. The display starts each observed battle at zero turns and accepts the counter once the initialization flag clears. It subtracts 50 steps for each observed completed turn and rolls the current battle into the window's total once on return to the map. A rise in the raw allowance resets that window's deduction and, during battle, sets the current completed-turn count as the starting point for the new allowance. These estimates are kept for the lifetime of the group view.
 
@@ -217,7 +217,7 @@ Each battle escape attempt consumes `50` riding steps. Escape can fail at most t
 
 Repeated riding-related operations during battle can crash the game client. Low-step monitoring must therefore remain read-only: stop movement and notify the user to refresh riding before another battle, rather than automatically issuing repeated ride or dismount operations in battle.
 
-The application reads this field once per second for every window in a battle group. Compact Battle displays only aliases whose value is nonzero as `alias: steps` pairs separated by ` | `, with two spaces after the `R` label, for example `R  1: 475 | 2: 320`; if all values are zero, the entire riding-steps row is removed. Reads continue while the group is in full view so compact view can immediately show the latest values without affecting the full-view group controls.
+The application samples riding status once per second for every window in a battle group. Compact Battle displays the eligible aliases in a comma-separated row such as `Ride 1: 475, 2: 320`. The row disappears when all windows have a zero display sample. Reads continue while the group is in full view so compact view can immediately show the latest values without affecting the full-view group controls.
 
 Battle actions also treat a nonzero remaining-step value as riding and zero as not riding. If the memory read fails, they fall back to the legacy battle-command color check.
 

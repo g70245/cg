@@ -9,18 +9,18 @@ import (
 )
 
 const (
-	ALER1_2USI1_2ELECTIO1_2RROR        = "Could not select an alert music file."
-	ALER1_2USI1_2NITIALIZATIO1_2RROR   = "Could not initialize alert music. Make sure the selected file is a valid MP3 and that an audio output device is available."
-	GAM1_2OLDE1_2ELECTIO1_2RROR        = "Could not select the game folder."
-	ACTIO1_2ONFI1_2ELECTIO1_2RROR      = "Could not select an action configuration file."
-	ACTIO1_2ONFI1_2OA1_2RROR           = "Could not load the selected action configuration. Make sure it is a valid .ac file."
-	ACTIO1_2ONFI1_2ESTINATIO1_2RROR    = "Could not choose where to save the action configuration."
-	ACTIO1_2ONFI1_2AV1_2RROR           = "Could not save the action configuration file."
-	ALER1_2USI1_2ETU1_2EMINDER         = "Select alert music."
-	LO1_2CCES1_2ETU1_2EMINDER          = "Select a game folder."
-	ALER1_2USI1_2N1_2O1_2ETU1_2EMINDER = "Select alert music.\nSelect a game folder."
-	INVALI1_2CTION1_2ROR               = "Enter a valid action ID."
-	N1_2VAILABL1_2CTION1_2ROR          = "No valid action ID is available."
+	ALERT_MUSIC_SELECTION_ERROR        = "Could not select an alert music file."
+	ALERT_MUSIC_INITIALIZATION_ERROR   = "Could not initialize alert music. Make sure the selected file is a valid MP3 and that an audio output device is available."
+	GAME_FOLDER_SELECTION_ERROR        = "Could not select the game folder."
+	ACTION_CONFIG_SELECTION_ERROR      = "Could not select an action configuration file."
+	ACTION_CONFIG_LOAD_ERROR           = "Could not load the selected action configuration. Make sure it is a valid .ac file."
+	ACTION_CONFIG_DESTINATION_ERROR    = "Could not choose where to save the action configuration."
+	ACTION_CONFIG_SAVE_ERROR           = "Could not save the action configuration file."
+	ALERT_MUSIC_SETUP_REMINDER         = "Select alert music."
+	LOG_ACCESS_SETUP_REMINDER          = "Select a game folder."
+	ALERT_MUSIC_AND_LOG_SETUP_REMINDER = "Select alert music.\nSelect a game folder."
+	INVALID_ACTION_ID_ERROR            = "Enter a valid action ID."
+	NO_AVAILABLE_ACTION_ID_ERROR       = "No valid action ID is available."
 )
 
 func showErrorMessage(message string) {
@@ -30,11 +30,11 @@ func showErrorMessage(message string) {
 func setupReminderMessage(alertMusicMissing, logAccessMissing bool) string {
 	switch {
 	case alertMusicMissing && logAccessMissing:
-		return ALER1_2USI1_2N1_2O1_2ETU1_2EMINDER
+		return ALERT_MUSIC_AND_LOG_SETUP_REMINDER
 	case alertMusicMissing:
-		return ALER1_2USI1_2ETU1_2EMINDER
+		return ALERT_MUSIC_SETUP_REMINDER
 	case logAccessMissing:
-		return LO1_2CCES1_2ETU1_2EMINDER
+		return LOG_ACCESS_SETUP_REMINDER
 	default:
 		return ""
 	}
@@ -42,12 +42,12 @@ func setupReminderMessage(alertMusicMissing, logAccessMissing bool) string {
 
 func validateActionID(value string, maximum int) error {
 	if maximum < 1 {
-		return errors.New(N1_2VAILABL1_2CTION1_2ROR)
+		return errors.New(NO_AVAILABLE_ACTION_ID_ERROR)
 	}
 
 	actionID, err := strconv.Atoi(value)
 	if err != nil {
-		return errors.New(INVALI1_2CTION1_2ROR)
+		return errors.New(INVALID_ACTION_ID_ERROR)
 	}
 	if actionID < 1 || actionID > maximum {
 		return fmt.Errorf("Action ID must be between 1 and %d.", maximum)

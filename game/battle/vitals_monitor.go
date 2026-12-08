@@ -10,7 +10,7 @@ import (
 	"github.com/g70245/win"
 )
 
-const RIDIN1_2EALT1_2ATI1_2TE1_2HRESHOLD = 150
+const RIDING_HEALTH_RATIO_STEP_THRESHOLD = 150
 
 type characterStatusReader func(win.HWND) (game.CharacterStatus, error)
 type ridingStepsReader func(win.HWND) (uint32, error)
@@ -174,7 +174,7 @@ func (m *VitalsMonitor) check(includeHealth bool) (bool, error) {
 }
 
 func characterHealthRatioForRiding(ratio float32, ridingSteps uint32) float32 {
-	if ridingSteps >= RIDIN1_2EALT1_2ATI1_2TE1_2HRESHOLD {
+	if ridingSteps >= RIDING_HEALTH_RATIO_STEP_THRESHOLD {
 		return ratio / 2
 	}
 	return ratio

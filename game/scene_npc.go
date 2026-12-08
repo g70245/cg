@@ -13,17 +13,17 @@ import (
 )
 
 const (
-	SCEN1_2NI1_2OUN1_2DDRESS = MEMORY_MODULE_BASE + 0x1E6470
-	SCEN1_2NI1_2ABL1_2DDRESS = MEMORY_MODULE_BASE + 0x1991F8
-	SCEN1_2IS1_2ND1_2DDRESS  = MEMORY_MODULE_BASE + 0x18B2A8
+	SCENE_UNIT_COUNT_ADDRESS = MEMORY_MODULE_BASE + 0x1E6470
+	SCENE_UNIT_TABLE_ADDRESS = MEMORY_MODULE_BASE + 0x1991F8
+	SCENE_LIST_ENDS_ADDRESS  = MEMORY_MODULE_BASE + 0x18B2A8
 
-	SCEN1_2NI1_2IZE     = 0x13C
-	SCEN1_2NI1_2APACITY = 1000
-	SCEN1_2IS1_2IMIT    = 2 * SCEN1_2NI1_2APACITY
+	SCENE_UNIT_SIZE     = 0x13C
+	SCENE_UNIT_CAPACITY = 1000
+	SCENE_LIST_LIMIT    = 2 * SCENE_UNIT_CAPACITY
 
-	SCEN1_2NI1_2CTIVE = 2
-	SCEN1_2NI1_2PC    = 1
-	SCEN1_2NIT1_2AG   = 0x1000
+	SCENE_UNIT_ACTIVE   = 2
+	SCENE_UNIT_NPC      = 1
+	SCENE_UNIT_NPC_FLAG = 0x1000
 )
 
 // SceneNPC is an NPC currently loaded in the selected client's scene.
@@ -52,23 +52,23 @@ func ReadSceneNPCs(hWnd win.HWND) ([]SceneNPC, error) {
 }
 
 func readSceneNPCs(read internal.MemoryReader) ([]SceneNPC, error) {
-	countData, err := read(SCEN1_2NI1_2OUN1_2DDRESS, 4)
+	countData, err := read(SCENE_UNIT_COUNT_ADDRESS, 4)
 	if err != nil {
 		return nil, err
 	}
 	count := binary.LittleEndian.Uint32(countData)
-	if count > SCEN1_2NI1_2APACITY {
+	if count > SCENE_UNIT_CAPACITY {
 		return nil, fmt.Errorf("invalid scene unit count %d", count)
 	}
 	if count == 0 {
 		return nil, nil
 	}
 
-	ends, err := read(SCEN1_2IS1_2ND1_2DDRESS, 8)
+	ends, err := read(SCENE_LIST_ENDS_ADDRESS, 8)
 	if err != nil {
 		return nil, err
 	}
-	table, err := read(SCEN1_2NI1_2ABL1_2DDRESS, uint(count)*SCEN1_2NI1_2IZE)
+	table, err := read(SCENE_UNIT_TABLE_ADDRESS, uint(count)*SCENE_UNIT_SIZE)
 	if err != nil {
 		return nil, err
 	}
@@ -80,11 +80,11 @@ func readSceneNPCs(read internal.MemoryReader) ([]SceneNPC, error) {
 	if err != nil {
 		return nil, err
 	}
-	currentEnds, err := read(SCEN1_2IS1_2ND1_2DDRESS, 8)
+	currentEnds, err := read(SCENE_LIST_ENDS_ADDRESS, 8)
 	if err != nil {
 		return nil, err
 	}
-	currentCount, err := read(SCEN1_2NI1_2OUN1_2DDRESS, 4)
+	currentCount, err := read(SCENE_UNIT_COUNT_ADDRESS, 4)
 	if err != nil {
 		return nil, err
 	}
@@ -104,12 +104,12 @@ func readSceneNPCs(read internal.MemoryReader) ([]SceneNPC, error) {
 
 func decodeSceneNPCs(table []byte) []sceneNPCCandidate {
 	var candidates []sceneNPCCandidate
-	for offset := 0; offset+SCEN1_2NI1_2IZE <= len(table); offset += SCEN1_2NI1_2IZE {
-		record := table[offset : offset+SCEN1_2NI1_2IZE]
-		if binary.LittleEndian.Uint16(record) != SCEN1_2NI1_2CTIVE ||
-			binary.LittleEndian.Uint16(record[2:]) != SCEN1_2NI1_2PC ||
+	for offset := 0; offset+SCENE_UNIT_SIZE <= len(table); offset += SCENE_UNIT_SIZE {
+		record := table[offset : offset+SCENE_UNIT_SIZE]
+		if binary.LittleEndian.Uint16(record) != SCENE_UNIT_ACTIVE ||
+			binary.LittleEndian.Uint16(record[2:]) != SCENE_UNIT_NPC ||
 			binary.LittleEndian.Uint32(record[8:]) == 0 ||
-			binary.LittleEndian.Uint32(record[0x114:])&SCEN1_2NIT1_2AG == 0 {
+			binary.LittleEndian.Uint32(record[0x114:])&SCENE_UNIT_NPC_FLAG == 0 {
 			continue
 		}
 		actor := binary.LittleEndian.Uint32(record[0x11C:])
@@ -140,7 +140,7 @@ func readSceneActors(read internal.MemoryReader, ends []byte) (map[uint32]struct
 	}
 	actors := make(map[uint32]struct{})
 	var previous uint32
-	for count, current := 0, head; current != 0 && count < SCEN1_2IS1_2IMIT; count++ {
+	for count, current := 0, head; current != 0 && count < SCENE_LIST_LIMIT; count++ {
 		links, err := read(current, 8)
 		if err != nil {
 			return nil, err

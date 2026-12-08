@@ -14,7 +14,7 @@ import (
 	"fyne.io/fyne/v2/container"
 )
 
-const TA1_2INIMU1_2IDTH float32 = 48
+const TAG_MINIMUM_WIDTH float32 = 48
 
 func generateTags(actionState battle.ActionState) (tagContaines []fyne.CanvasObject) {
 	tagContaines = createTagContainers(actionState, role.Character)
@@ -33,7 +33,7 @@ var (
 
 func newTagContainer(tag string, tagColor color.Color) *fyne.Container {
 	tagCanvas := canvas.NewRectangle(tagColor)
-	tagCanvas.SetMinSize(fyne.NewSize(TA1_2INIMU1_2IDTH, 0))
+	tagCanvas.SetMinSize(fyne.NewSize(TAG_MINIMUM_WIDTH, 0))
 
 	tagTextCanvas := canvas.NewText(tag, color.White)
 	tagTextCanvas.Alignment = fyne.TextAlignCenter

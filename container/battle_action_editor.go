@@ -716,7 +716,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 		loadSettingButton := widget.NewButtonWithIcon("Load", theme.FolderOpenIcon(), func() {
 			fileOpenDialog := dialog.NewFileOpen(func(uc fyne.URIReadCloser, err error) {
 				if err != nil {
-					showErrorMessage(ACTIO1_2ONFI1_2ELECTIO1_2RROR)
+					showErrorMessage(ACTION_CONFIG_SELECTION_ERROR)
 					return
 				}
 				if uc == nil {
@@ -725,7 +725,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 
 				actionState, err := loadActionConfiguration(uc)
 				if err != nil {
-					showErrorMessage(ACTIO1_2ONFI1_2OA1_2RROR)
+					showErrorMessage(ACTION_CONFIG_LOAD_ERROR)
 					return
 				}
 				worker.ReplaceActionState(actionState)
@@ -742,7 +742,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 		saveSettingButton := widget.NewButtonWithIcon("Save", theme.DownloadIcon(), func() {
 			fileSaveDialog := dialog.NewFileSave(func(uc fyne.URIWriteCloser, err error) {
 				if err != nil {
-					showErrorMessage(ACTIO1_2ONFI1_2ESTINATIO1_2RROR)
+					showErrorMessage(ACTION_CONFIG_DESTINATION_ERROR)
 					return
 				}
 				if uc == nil {
@@ -750,7 +750,7 @@ func generateGameWidget(options gameWidgeOptions) (gameWidget *fyne.Container, a
 				}
 
 				if err := saveActionConfiguration(uc, worker.ActionStateSnapshot()); err != nil {
-					showErrorMessage(ACTIO1_2ONFI1_2AV1_2RROR)
+					showErrorMessage(ACTION_CONFIG_SAVE_ERROR)
 				}
 			}, window)
 			listableURI, _ := storage.ListerForURI(storage.NewFileURI(r.actionDir + `\actions`))
