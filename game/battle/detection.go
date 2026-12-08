@@ -45,10 +45,12 @@ func (s *ActionState) isBattleCommandEnable(checkTarget game.CheckTarget) bool {
 }
 
 func (s *ActionState) isCharacterStageStable() bool {
+	internal.MoveCursorToNowhere(s.hWnd)
 	return internal.GetColor(s.hWnd, BATTLE_STAGE_CHARACTER.X, BATTLE_STAGE_CHARACTER.Y) == BATTLE_STAGE_CHARACTER.Color
 }
 
 func (s *ActionState) isPetStageStable() bool {
+	internal.MoveCursorToNowhere(s.hWnd)
 	return internal.GetColor(s.hWnd, BATTLE_STAGE_PET.X, BATTLE_STAGE_PET.Y) == BATTLE_STAGE_PET.Color
 }
 
