@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	DURATION_BATTLE_WORKER            = 400 * time.Millisecond
+	DURATION_BATTLE_WORKER            = 200 * time.Millisecond
 	DURATION_BATTLE_LAST_ACTION       = 1000 * time.Millisecond
 	DURATION_BATTLE_CHECKER_LOG       = 300 * time.Millisecond
 	DURATION_BATTLE_CHECKER_INVENTORY = 60 * time.Second

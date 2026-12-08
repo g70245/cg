@@ -1103,10 +1103,11 @@ func (s *ActionState) detectEnemies() bool {
 		return false
 	}
 
-	if s.isBattleCommandStuck() {
-		s.openSkillWindowWithMouse()
-	}
-	game.CloseAllWindows(s.hWnd)
+	// Temporarily skip command recovery and window cleanup to measure attack startup.
+	// if s.isBattleCommandStuck() {
+	// 	s.openSkillWindowWithMouse()
+	// }
+	// game.CloseAllWindows(s.hWnd)
 
 	living, err := game.ReadLivingBattleEnemySlots(s.hWnd)
 	if err != nil {
@@ -1153,8 +1154,10 @@ func (s *ActionState) endPetHanging() {
 }
 
 func (s *ActionState) wait() {
-
-	for game.IsBattleScene(s.hWnd) && s.isEnabled() && !s.isCharacterStageStable() && !s.isPetStageStable() {
+	for game.IsBattleScene(s.hWnd) && s.isEnabled() {
+		if s.isCharacterStageStable() || s.isPetStageStable() {
+			return
+		}
 		time.Sleep(DURATION_BATTLE_ACTION_WAITING_LOOP)
 	}
 }
