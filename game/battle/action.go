@@ -1103,11 +1103,10 @@ func (s *ActionState) detectEnemies() bool {
 		return false
 	}
 
-	// Temporarily skip command recovery and window cleanup to measure attack startup.
-	// if s.isBattleCommandStuck() {
-	// 	s.openSkillWindowWithMouse()
-	// }
-	// game.CloseAllWindows(s.hWnd)
+	if s.isBattleCommandStuck() {
+		s.openSkillWindowWithMouse()
+	}
+	game.CloseAllWindows(s.hWnd)
 
 	living, err := game.ReadLivingBattleEnemySlots(s.hWnd)
 	if err != nil {
