@@ -118,6 +118,27 @@ func TestRidingStepsViewTracksEachWindowAndShowsFirstBattleTurn(t *testing.T) {
 	}
 }
 
+func TestRidingStepsViewHidesTurnWhenBattleGoesDirectlyToLogin(t *testing.T) {
+	sample := game.RidingStatus{Scene: game.CLIENT_SCENE_BATTLE}
+	view := &ridingStepsView{
+		container: widget.NewLabel(""),
+		status:    widget.NewRichText(),
+		read:      func(win.HWND) (game.RidingStatus, error) { return sample, nil },
+		rounds:    make(map[win.HWND]ridingRoundState),
+		targets:   map[win.HWND]string{1: "Alpha"},
+	}
+	view.update()
+	if view.text != "Turn 0" {
+		t.Fatalf("battle display = %q, want Turn 0", view.text)
+	}
+
+	sample.Scene = 2 // Login screen.
+	view.update()
+	if view.text != "" {
+		t.Fatalf("login display = %q, want hidden", view.text)
+	}
+}
+
 func TestRidingStepsViewPreservesDeductionAcrossSceneChanges(t *testing.T) {
 	sample := game.RidingStatus{Steps: 488, Scene: game.CLIENT_SCENE_BATTLE, CompletedTurns: 7}
 	view := &ridingStepsView{

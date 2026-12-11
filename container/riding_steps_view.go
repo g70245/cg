@@ -179,7 +179,7 @@ func (view *ridingStepsView) update() {
 		state := view.rounds[target.hWnd]
 		steps := state.update(sample)
 		view.rounds[target.hWnd] = state
-		if turn == "" && state.inBattle {
+		if turn == "" && sample.Scene == game.CLIENT_SCENE_BATTLE {
 			turn = fmt.Sprintf("Turn %d", state.completedTurns)
 		}
 		mountedOnMap := sample.Scene == game.CLIENT_SCENE_MAP && sample.HasRidingAttachment
