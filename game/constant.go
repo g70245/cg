@@ -46,6 +46,7 @@ const (
 )
 
 const (
+	CLIENT_SCENE_LOGIN         = 2
 	CLIENT_SCENE_MAP           = 9
 	CLIENT_SCENE_BATTLE        = 10
 	CLIENT_SUB_SCENE_MAP_READY = 3

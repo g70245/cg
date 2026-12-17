@@ -18,12 +18,14 @@ const RIDING_STEPS_UPDATE_INTERVAL = time.Second
 const RIDING_STEPS_PER_TURN = 50
 
 type ridingRoundState struct {
-	lastSteps      uint32
-	hasSample      bool
-	inBattle       bool
-	completedTurns uint32
-	turnAtReset    uint32
-	totalTurns     uint64
+	lastSteps           uint32
+	hasSample           bool
+	inBattle            bool
+	completedTurns      uint32
+	turnAtReset         uint32
+	totalTurns          uint64
+	mapRidingStateKnown bool
+	mountedOnLastMap    bool
 }
 
 func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
@@ -34,6 +36,10 @@ func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
 			state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
 		}
 	case game.CLIENT_SCENE_MAP:
+		if sample.MapRidingStateKnown {
+			state.mapRidingStateKnown = true
+			state.mountedOnLastMap = sample.HasRidingAttachment
+		}
 		if state.inBattle {
 			if !sample.RoundPending {
 				state.completedTurns = max(state.completedTurns, sample.CompletedTurns)
@@ -43,6 +49,9 @@ func (state *ridingRoundState) update(sample game.RidingStatus) uint32 {
 			state.completedTurns = 0
 			state.turnAtReset = 0
 		}
+	case game.CLIENT_SCENE_LOGIN:
+		state.mapRidingStateKnown = false
+		state.mountedOnLastMap = false
 	}
 
 	if state.hasSample && sample.Steps > state.lastSteps {
@@ -183,7 +192,8 @@ func (view *ridingStepsView) update() {
 			turn = fmt.Sprintf("Turn %d", state.completedTurns)
 		}
 		mountedOnMap := sample.Scene == game.CLIENT_SCENE_MAP && sample.HasRidingAttachment
-		if sample.Steps != 0 && (sample.Scene == game.CLIENT_SCENE_BATTLE || mountedOnMap) {
+		showRideInBattle := sample.Scene == game.CLIENT_SCENE_BATTLE && (!state.mapRidingStateKnown || state.mountedOnLastMap)
+		if sample.Steps != 0 && (showRideInBattle || mountedOnMap) {
 			values = append(values, fmt.Sprintf("%s: %d", target.alias, steps))
 		}
 	}

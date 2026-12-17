@@ -132,10 +132,48 @@ func TestRidingStepsViewHidesTurnWhenBattleGoesDirectlyToLogin(t *testing.T) {
 		t.Fatalf("battle display = %q, want Turn 0", view.text)
 	}
 
-	sample.Scene = 2 // Login screen.
+	sample.Scene = game.CLIENT_SCENE_LOGIN
 	view.update()
 	if view.text != "" {
 		t.Fatalf("login display = %q, want hidden", view.text)
+	}
+}
+
+func TestRidingStepsViewUsesLastKnownMapRidingStateInBattle(t *testing.T) {
+	const mapScene = game.CLIENT_SCENE_MAP
+	mounted := game.RidingStatus{Scene: mapScene, Steps: 480, HasRidingAttachment: true, MapRidingStateKnown: true}
+	dismounted := game.RidingStatus{Scene: mapScene, Steps: 480, MapRidingStateKnown: true}
+	transition := game.RidingStatus{Scene: mapScene, Steps: 480}
+	battle := game.RidingStatus{Scene: game.CLIENT_SCENE_BATTLE, Steps: 480, CompletedTurns: 1}
+	login := game.RidingStatus{Scene: game.CLIENT_SCENE_LOGIN, Steps: 480}
+	var sample game.RidingStatus
+	view := &ridingStepsView{
+		container: widget.NewLabel(""),
+		status:    widget.NewRichText(),
+		read:      func(win.HWND) (game.RidingStatus, error) { return sample, nil },
+		rounds:    make(map[win.HWND]ridingRoundState),
+		targets:   map[win.HWND]string{1: "Alpha"},
+	}
+	for _, step := range []struct {
+		name   string
+		sample game.RidingStatus
+		want   string
+	}{
+		{"started during battle", battle, "Turn 1\nRide Alpha: 430"},
+		{"dismounted before next battle", dismounted, ""},
+		{"residual steps while dismounted", battle, "Turn 1"},
+		{"back on map, mounted", mounted, "Ride Alpha: 380"},
+		{"attachment temporarily unavailable", transition, ""},
+		{"mounted before battle", battle, "Turn 1\nRide Alpha: 330"},
+		{"dismounted before logout", dismounted, ""},
+		{"login screen", login, ""},
+		{"login clears remembered dismount", battle, "Turn 1\nRide Alpha: 280"},
+	} {
+		sample = step.sample
+		view.update()
+		if view.text != step.want {
+			t.Fatalf("%s: display = %q, want %q", step.name, view.text, step.want)
+		}
 	}
 }
 

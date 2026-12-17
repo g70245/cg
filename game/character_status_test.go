@@ -58,16 +58,19 @@ func TestReadRidingStatusChecksLocalAttachmentOnMapScene(t *testing.T) {
 		scene          uint32
 		subScene       uint32
 		localActor     uint32
+		actorContext   uint32
 		attachment     uint32
 		wantAttachment bool
+		wantKnown      bool
 		wantActorReads int
 	}{
-		{"dismounted with residual steps", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, 0, false, 1},
-		{"mounted", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, RIDING_ATTACHMENT, true, 1},
-		{"actor unavailable", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, 0, 0, false, 1},
-		{"map transition without mount", CLIENT_SCENE_MAP, 2, 0, 0, false, 1},
-		{"mounted during map transition", CLIENT_SCENE_MAP, 2, LOCAL_ACTOR, RIDING_ATTACHMENT, true, 1},
-		{"battle", CLIENT_SCENE_BATTLE, 4, 0, 0, false, 0},
+		{"dismounted with residual steps", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, ACTOR_CONTEXT, 0, false, true, 1},
+		{"mounted", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, ACTOR_CONTEXT, RIDING_ATTACHMENT, true, true, 1},
+		{"actor unavailable", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, 0, 0, 0, false, false, 1},
+		{"context unavailable", CLIENT_SCENE_MAP, CLIENT_SUB_SCENE_MAP_READY, LOCAL_ACTOR, 0, 0, false, false, 1},
+		{"map transition without mount", CLIENT_SCENE_MAP, 2, LOCAL_ACTOR, ACTOR_CONTEXT, 0, false, false, 1},
+		{"mounted during map transition", CLIENT_SCENE_MAP, 2, LOCAL_ACTOR, ACTOR_CONTEXT, RIDING_ATTACHMENT, true, false, 1},
+		{"battle", CLIENT_SCENE_BATTLE, 4, 0, 0, 0, false, false, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scene := make([]byte, MEMORY_CLIENT_SUB_SCENE_OFFSET+UINT32_MEMORY_SIZE)
@@ -80,7 +83,7 @@ func TestReadRidingStatusChecksLocalAttachmentOnMapScene(t *testing.T) {
 				MEMORY_RIDING_REMAINING_STEPS:                   binary.LittleEndian.AppendUint32(nil, 720),
 				MEMORY_BATTLE_ROUND:                             round,
 				MEMORY_LOCAL_ACTOR:                              binary.LittleEndian.AppendUint32(nil, tc.localActor),
-				LOCAL_ACTOR + MEMORY_ACTOR_CONTEXT_OFFSET:       binary.LittleEndian.AppendUint32(nil, ACTOR_CONTEXT),
+				LOCAL_ACTOR + MEMORY_ACTOR_CONTEXT_OFFSET:       binary.LittleEndian.AppendUint32(nil, tc.actorContext),
 				ACTOR_CONTEXT + MEMORY_RIDING_ATTACHMENT_OFFSET: binary.LittleEndian.AppendUint32(nil, tc.attachment),
 			}
 			actorReads := 0
@@ -94,8 +97,8 @@ func TestReadRidingStatusChecksLocalAttachmentOnMapScene(t *testing.T) {
 				}
 				return data, nil
 			})
-			if err != nil || status.Steps != 720 || status.Scene != tc.scene || status.CompletedTurns != 2 || status.HasRidingAttachment != tc.wantAttachment || actorReads != tc.wantActorReads {
-				t.Fatalf("status = %+v, actor reads = %d, error = %v; want scene %d, 720 raw steps, 2 turns, attachment %t and %d actor reads", status, actorReads, err, tc.scene, tc.wantAttachment, tc.wantActorReads)
+			if err != nil || status.Steps != 720 || status.Scene != tc.scene || status.CompletedTurns != 2 || status.HasRidingAttachment != tc.wantAttachment || status.MapRidingStateKnown != tc.wantKnown || actorReads != tc.wantActorReads {
+				t.Fatalf("status = %+v, actor reads = %d, error = %v; want scene %d, 720 raw steps, 2 turns, attachment %t, known %t and %d actor reads", status, actorReads, err, tc.scene, tc.wantAttachment, tc.wantKnown, tc.wantActorReads)
 			}
 		})
 	}

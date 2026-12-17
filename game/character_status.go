@@ -21,6 +21,7 @@ type RidingStatus struct {
 	CompletedTurns      uint32
 	RoundPending        bool
 	HasRidingAttachment bool // Sampled on the map only.
+	MapRidingStateKnown bool // The map is ready and the actor context was readable.
 }
 
 type CharacterStatus struct {
@@ -89,9 +90,9 @@ func readRidingStatus(read internal.MemoryReader) (RidingStatus, error) {
 		if err != nil {
 			return RidingStatus{}, err
 		}
-		var hasAttachment bool
+		var hasAttachment, attachmentKnown bool
 		if sceneID == CLIENT_SCENE_MAP {
-			hasAttachment, err = hasMapRidingAttachment(read)
+			hasAttachment, attachmentKnown, err = readMapRidingAttachment(read)
 			if err != nil {
 				return RidingStatus{}, err
 			}
@@ -111,12 +112,13 @@ func readRidingStatus(read internal.MemoryReader) (RidingStatus, error) {
 			CompletedTurns:      binary.LittleEndian.Uint32(round),
 			RoundPending:        binary.LittleEndian.Uint32(round[ROUND_PENDING_OFFSET:]) != 0,
 			HasRidingAttachment: hasAttachment,
+			MapRidingStateKnown: attachmentKnown && subScene == CLIENT_SUB_SCENE_MAP_READY,
 		}, nil
 	}
 	return RidingStatus{}, fmt.Errorf("scene changed during sample")
 }
 
-func hasMapRidingAttachment(read internal.MemoryReader) (bool, error) {
+func readMapRidingAttachment(read internal.MemoryReader) (present, known bool, err error) {
 	readPointer := func(address uint32) (uint32, error) {
 		data, err := read(address, UINT32_MEMORY_SIZE)
 		if err != nil {
@@ -126,14 +128,14 @@ func hasMapRidingAttachment(read internal.MemoryReader) (bool, error) {
 	}
 	actor, err := readPointer(MEMORY_LOCAL_ACTOR)
 	if err != nil || actor == 0 {
-		return false, err
+		return false, false, err
 	}
 	context, err := readPointer(actor + MEMORY_ACTOR_CONTEXT_OFFSET)
 	if err != nil || context == 0 {
-		return false, err
+		return false, false, err
 	}
 	attachment, err := readPointer(context + MEMORY_RIDING_ATTACHMENT_OFFSET)
-	return attachment != 0, err
+	return attachment != 0, err == nil, err
 }
 
 func decodeCharacterStatus(data []byte) (CharacterStatus, error) {
