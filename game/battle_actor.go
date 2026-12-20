@@ -14,6 +14,7 @@ const (
 	BATTLE_ALLY_SLOT_COUNT = 10
 	BATTLE_ACTOR_HP_OFFSET = 0x170
 	BATTLE_ROLE_OFFSET     = 0xFDC
+	BATTLE_OWNED_OFFSET    = 0xFE0
 )
 
 type processMemoryReader func(address uint32, size uint) ([]byte, error)
@@ -30,6 +31,85 @@ type BattleAlly struct {
 	CurrentHP uint32
 	MaximumHP uint32
 	Role      BattleAllyRole
+}
+
+// ReadOwnBattleHP reads the uniquely identified local character or pet on either side.
+func ReadOwnBattleHP(hWnd win.HWND, role BattleAllyRole) (BattleAlly, error) {
+	var hp BattleAlly
+	err := internal.WithMemoryReader(hWnd, func(read internal.MemoryReader) error {
+		var err error
+		hp, err = readOwnBattleHP(processMemoryReader(read), role)
+		return err
+	})
+	return hp, err
+}
+
+func readOwnBattleHP(read processMemoryReader, role BattleAllyRole) (BattleAlly, error) {
+	var firstRoleCode uint32
+	switch role {
+	case BattleAllyRoleCharacter:
+		firstRoleCode = 4
+	case BattleAllyRolePet:
+		firstRoleCode = 8
+	default:
+		return BattleAlly{}, fmt.Errorf("unsupported own battle role %d", role)
+	}
+	scene, err := readBattleUint32(read, MEMORY_CLIENT_SCENE)
+	if err != nil || scene != CLIENT_SCENE_BATTLE {
+		return BattleAlly{}, fmt.Errorf("cannot identify own actor outside battle (scene %d, error %v)", scene, err)
+	}
+	actors, err := readBattleActors(read, 0, BATTLE_ENEMY_SLOT_START+BATTLE_ENEMY_SLOT_COUNT)
+	if err != nil {
+		return BattleAlly{}, fmt.Errorf("read battle actor table: %w", err)
+	}
+	const OWNED_OFFSET = BATTLE_OWNED_OFFSET - BATTLE_ROLE_OFFSET
+	var match uint32
+	for slot, actor := range actors {
+		if actor == 0 {
+			continue
+		}
+		context, err := readBattleUint32(read, actor+MEMORY_ACTOR_CONTEXT_OFFSET)
+		if err != nil {
+			return BattleAlly{}, fmt.Errorf("read battle slot %d context: %w", slot, err)
+		}
+		if context == 0 {
+			continue
+		}
+		data, err := read(context+BATTLE_ROLE_OFFSET, OWNED_OFFSET+1)
+		if err != nil {
+			return BattleAlly{}, fmt.Errorf("read battle slot %d identity: %w", slot, err)
+		}
+		if len(data) <= OWNED_OFFSET {
+			return BattleAlly{}, fmt.Errorf("short identity read for battle slot %d", slot)
+		}
+		roleCode := binary.LittleEndian.Uint32(data)
+		if data[OWNED_OFFSET] != 1 || (roleCode != firstRoleCode && roleCode != firstRoleCode+1) {
+			continue
+		}
+		if match != 0 {
+			return BattleAlly{}, fmt.Errorf("multiple owned battle actors for role %d", role)
+		}
+		match = actor
+	}
+	if match == 0 {
+		return BattleAlly{}, fmt.Errorf("no owned battle actor for role %d", role)
+	}
+	data, err := read(match+BATTLE_ACTOR_HP_OFFSET, 2*XOR_VALUE_SIZE)
+	if err != nil {
+		return BattleAlly{}, fmt.Errorf("read own battle HP: %w", err)
+	}
+	if len(data) < 2*XOR_VALUE_SIZE {
+		return BattleAlly{}, fmt.Errorf("short HP read for own battle role %d", role)
+	}
+	scene, err = readBattleUint32(read, MEMORY_CLIENT_SCENE)
+	if err != nil || scene != CLIENT_SCENE_BATTLE {
+		return BattleAlly{}, fmt.Errorf("battle scene changed during HP read (scene %d, error %v)", scene, err)
+	}
+	return BattleAlly{
+		CurrentHP: decodeXORValue(data[:XOR_VALUE_SIZE]),
+		MaximumHP: decodeXORValue(data[XOR_VALUE_SIZE:]),
+		Role:      role,
+	}, nil
 }
 
 func ReadBattleAllies(hWnd win.HWND) ([BATTLE_ALLY_SLOT_COUNT]BattleAlly, error) {

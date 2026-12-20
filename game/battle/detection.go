@@ -177,6 +177,15 @@ func isRatioLowerThan(current, maximum uint32, ratio float32) (bool, error) {
 	return float32(current)/float32(maximum) < ratio, nil
 }
 
+func (s *ActionState) needsSelfHeal(role game.BattleAllyRole, ratio float32) (bool, error) {
+	hp, err := game.ReadOwnBattleHP(s.hWnd, role)
+	if err != nil {
+		return false, err
+	}
+	below, err := isRatioLowerThan(hp.CurrentHP, hp.MaximumHP, ratio)
+	return hp.CurrentHP > 0 && below, err
+}
+
 func (s *ActionState) searchSingleHealTarget(ratio float32) (*game.CheckTarget, bool, error) {
 	formation, err := readHealFormation(s.hWnd)
 	if err != nil {

@@ -151,14 +151,13 @@ Observed actor fields include:
 | `+0x1C0` | Maximum MP XOR block |
 | `+0x1D0` | Level |
 
-### Candidate character and pet classification
+### Local ownership and character or pet classification
 
-In one wild encounter on 2026-12-06, a little-endian 32-bit read at `context + 0xFDC` returned `5` for all five friendly back-row actors and `9` for all five friendly front-row actors. The context pointer comes from `actor + 0x00C`.
+Read the context pointer at `actor + 0x00C`. In five grouped clients observed during wild battles, the byte at `context + 0xFE0` was `1` for that client's own character and active pet, and `0` for the same actors when observed from a teammate's client.
 
-- The local character was matched independently using maximum HP and MP. It occupied slot `2` and had value `5`.
-- The local active pet was matched by its name in the state-`2` local pet slot. It occupied slot `7` and had value `9`.
+The 32-bit little-endian value at `context + 0xFDC` was `4` or `5` for characters and `8` or `9` for pets. In the swapped-row sample, the character in front-row slot `9` had value `4` while its pet in back-row slot `4` had value `8`. Other characters in the back row and pets in the front row had the same respective values in that battle.
 
-The sample groups actor type and row together. Verify the value with a character in the front row or a pet in the back row before using it for team-wide classification.
+Character and pet `HealSelf` scan all 20 slots for a unique actor with the ownership byte set to `1` and the requested role, then read that actor's HP. A missing or ambiguous match skips the action. These ownership and role values were verified in wild battles. The existing allied-formation reader recognizes role values `5` and `9`.
 
 ### Attached layers and encounter monitors
 
@@ -243,8 +242,8 @@ Confirmed:
 
 Not yet confirmed:
 
-- Whether the candidate value at `context + 0xFDC` follows character or pet identity when the actors swap rows.
-- A stable actor identity field for distinguishing the local character from teammates.
+- Whether the observed battle ownership and role fields behave the same way in PvP and other battle types.
+- A stable identity field for distinguishing the local character from teammates in the separate party actor table.
 - The party actor table's total entry count and empty/stale-entry lifecycle.
 - Whether the non-character entries are pet actors, wrappers, or another actor type.
 - Teammate pet access.

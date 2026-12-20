@@ -64,6 +64,69 @@ func TestReadBattleAllies(t *testing.T) {
 	}
 }
 
+func TestReadOwnBattleHP(t *testing.T) {
+	type actorFixture struct {
+		slot, roleCode int
+		owned          bool
+		hp             uint32
+	}
+	for _, tc := range []struct {
+		name   string
+		role   BattleAllyRole
+		actors []actorFixture
+		wantHP uint32
+	}{
+		{"front row character", BattleAllyRoleCharacter, []actorFixture{{9, 4, true, 40}, {4, 8, true, 60}, {0, 4, false, 10}}, 40},
+		{"back row pet", BattleAllyRolePet, []actorFixture{{9, 5, true, 40}, {4, 9, true, 60}, {7, 9, false, 10}}, 60},
+		{"own actor on the other side", BattleAllyRoleCharacter, []actorFixture{{12, 5, true, 85}, {0, 5, false, 10}}, 85},
+		{"full health pet", BattleAllyRolePet, []actorFixture{{7, 8, true, 100}}, 100},
+		{"no pet and no character fallback", BattleAllyRolePet, []actorFixture{{0, 5, true, 10}, {5, 9, false, 50}}, 0},
+		{"unknown role code", BattleAllyRoleCharacter, []actorFixture{{4, 6, true, 50}}, 0},
+		{"ambiguous ownership", BattleAllyRolePet, []actorFixture{{5, 8, true, 10}, {7, 9, true, 30}}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			table := make([]byte, (BATTLE_ENEMY_SLOT_START+BATTLE_ENEMY_SLOT_COUNT)*UINT32_MEMORY_SIZE)
+			memory := map[uint32][]byte{
+				MEMORY_CLIENT_SCENE:       binary.LittleEndian.AppendUint32(nil, CLIENT_SCENE_BATTLE),
+				MEMORY_BATTLE_ACTOR_TABLE: table,
+			}
+			for _, fixture := range tc.actors {
+				actor := uint32(0x03000000 + fixture.slot*0x2000)
+				context := actor + 0x400
+				binary.LittleEndian.PutUint32(table[fixture.slot*UINT32_MEMORY_SIZE:], actor)
+				memory[actor+MEMORY_ACTOR_CONTEXT_OFFSET] = binary.LittleEndian.AppendUint32(nil, context)
+				data := binary.LittleEndian.AppendUint32(nil, uint32(fixture.roleCode))
+				data = append(data, 0)
+				if fixture.owned {
+					data[BATTLE_OWNED_OFFSET-BATTLE_ROLE_OFFSET] = 1
+				}
+				memory[context+BATTLE_ROLE_OFFSET] = data
+				hp := make([]byte, 2*XOR_VALUE_SIZE)
+				encodeTestXORValue(hp, fixture.hp, 0x1234)
+				encodeTestXORValue(hp[XOR_VALUE_SIZE:], 100, 0x4567)
+				memory[actor+BATTLE_ACTOR_HP_OFFSET] = hp
+			}
+			got, err := readOwnBattleHP(func(address uint32, size uint) ([]byte, error) {
+				data := memory[address]
+				if len(data) < int(size) {
+					return nil, errors.New("address unavailable")
+				}
+				return data[:size], nil
+			}, tc.role)
+			if tc.wantHP == 0 {
+				if err == nil {
+					t.Fatalf("got %+v, want no unique actor", got)
+				}
+				return
+			}
+			want := BattleAlly{CurrentHP: tc.wantHP, MaximumHP: 100, Role: tc.role}
+			if err != nil || got != want {
+				t.Fatalf("got %+v, %v, want %+v", got, err, want)
+			}
+		})
+	}
+}
+
 func TestReadLivingBattleEnemySlots(t *testing.T) {
 	const tableAddress = MEMORY_BATTLE_ACTOR_TABLE + BATTLE_ENEMY_SLOT_START*UINT32_MEMORY_SIZE
 	const firstActor = 0x03000000

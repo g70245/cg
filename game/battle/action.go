@@ -413,10 +413,9 @@ func (s *ActionState) executeCharacterStateMachine() {
 		case character.HealSelf:
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
-			if self, ok := s.getSelfTarget(true); ok {
-				ratio, _ := strconv.ParseFloat(s.CharacterActions[s.currentCharacterActionId].Param, 32)
-
-				if !s.isHealthLowerThan(float32(ratio), self) {
+			ratio, _ := strconv.ParseFloat(s.CharacterActions[s.currentCharacterActionId].Param, 32)
+			if needsHeal, err := s.needsSelfHeal(game.BattleAllyRoleCharacter, float32(ratio)); err == nil {
+				if !needsHeal {
 					s.logH("is a healthy boy")
 					break
 				}
@@ -438,7 +437,7 @@ func (s *ActionState) executeCharacterStateMachine() {
 				}
 
 			} else {
-				s.logH("cannot find self")
+				s.logH(fmt.Sprintf("cannot read own battle HP: %v", err))
 			}
 		case character.HealOne:
 			game.CloseAllWindows(s.hWnd)
@@ -682,9 +681,9 @@ func (s *ActionState) executePetStateMachiine() {
 		case pet.HealSelf:
 			game.CloseAllWindows(s.hWnd)
 			game.ClearChat(s.hWnd)
-			if self, ok := s.getSelfTarget(s.isOnRide()); ok {
-				ratio, _ := strconv.ParseFloat(s.PetActions[s.currentPetActionId].Param, 32)
-				if !s.isHealthLowerThan(float32(ratio), self) {
+			ratio, _ := strconv.ParseFloat(s.PetActions[s.currentPetActionId].Param, 32)
+			if needsHeal, err := s.needsSelfHeal(game.BattleAllyRolePet, float32(ratio)); err == nil {
+				if !needsHeal {
 					s.logP("is a healthy boy")
 					break
 				}
@@ -704,7 +703,7 @@ func (s *ActionState) executePetStateMachiine() {
 					s.setFailureState(role.Pet)
 				}
 			} else {
-				s.logP("cannot find self")
+				s.logP(fmt.Sprintf("cannot read own pet battle HP: %v", err))
 			}
 		case pet.HealOne:
 			game.CloseAllWindows(s.hWnd)
